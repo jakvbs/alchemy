@@ -29,12 +29,42 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./ignore": "./src/ignore.ts",
-    "./ignore-rules": "./src/ignore-rules.ts",
-    "./register-oxc": "./src/loader/register.ts",
-    "./trust": "./src/trust.ts",
-    "./watch-import": "./src/watch/import-watcher.ts",
-    "./watch-import-bun": "./src/watch/bun-import-tracker.ts"
+    "./ignore": {
+      "alchemy-source": "./src/ignore.ts",
+      "types": "./lib/ignore.d.ts",
+      "bun": "./src/ignore.ts",
+      "default": "./src/ignore.ts"
+    },
+    "./ignore-rules": {
+      "alchemy-source": "./src/ignore-rules.ts",
+      "types": "./lib/ignore-rules.d.ts",
+      "bun": "./src/ignore-rules.ts",
+      "default": "./src/ignore-rules.ts"
+    },
+    "./register-oxc": {
+      "alchemy-source": "./src/loader/register.ts",
+      "types": "./lib/loader/register.d.ts",
+      "bun": "./src/loader/register.ts",
+      "default": "./src/loader/register.ts"
+    },
+    "./trust": {
+      "alchemy-source": "./src/trust.ts",
+      "types": "./lib/trust.d.ts",
+      "bun": "./src/trust.ts",
+      "default": "./src/trust.ts"
+    },
+    "./watch-import": {
+      "alchemy-source": "./src/watch/import-watcher.ts",
+      "types": "./lib/watch/import-watcher.d.ts",
+      "bun": "./src/watch/import-watcher.ts",
+      "default": "./src/watch/import-watcher.ts"
+    },
+    "./watch-import-bun": {
+      "alchemy-source": "./src/watch/bun-import-tracker.ts",
+      "types": "./lib/watch/bun-import-tracker.d.ts",
+      "bun": "./src/watch/bun-import-tracker.ts",
+      "default": "./src/watch/bun-import-tracker.ts"
+    }
   },
   "publishConfig": {
     "exports": {

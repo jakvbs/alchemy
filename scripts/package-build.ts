@@ -212,6 +212,23 @@ const internalBlocks = Effect.fn(function* (packageDirectory: string) {
   };
 });
 
+type ExportTarget =
+  | string
+  | null
+  | {
+      readonly "alchemy-source"?: string;
+      readonly types?: string;
+      readonly bun?: string;
+      readonly worker?: string;
+      readonly default?: string;
+    };
+
+const sourceEntryOf = (entry: ExportTarget): string | null => {
+  if (entry === null) return null;
+  if (typeof entry === "string") return entry;
+  return entry.bun ?? entry.default ?? null;
+};
+
 const syncPublishExports = Effect.fn(function* (
   packageDirectory: string,
   options: NonNullable<BuildOptions["exports"]>,
@@ -221,44 +238,54 @@ const syncPublishExports = Effect.fn(function* (
 
   const packageJsonPath = path.join(packageDirectory, "package.json");
   const packageJson = JSON.parse(yield* fs.readFileString(packageJsonPath)) as {
-    exports: Record<string, string | null>;
+    exports: Record<string, ExportTarget>;
     publishConfig?: Record<string, unknown>;
   };
-  if (options.generate) {
-    packageJson.exports = yield* generateExports(packageDirectory, options);
-  }
+  const sourceExports: Record<string, ExportTarget> = options.generate
+    ? yield* generateExports(packageDirectory, options)
+    : packageJson.exports;
   const tsconfig = JSON.parse(
     yield* fs.readFileString(path.join(packageDirectory, "tsconfig.json")),
   ) as { compilerOptions: { outDir: string } };
   const outDir = `./${path.normalize(tsconfig.compilerOptions.outDir)}/`;
 
-  const exports = Object.fromEntries(
-    Object.entries(packageJson.exports).map(([subpath, source]) => {
-      // Non-source entries (bin scripts, package.json) publish as-is.
-      if (source === null || !source.startsWith("./src/")) {
-        return [subpath, source];
-      }
-      if (options.sourceOnly?.includes(subpath)) {
-        return [subpath, { types: source, bun: source, default: source }];
-      }
+  const workspaceEntries: Array<[string, ExportTarget]> = [];
+  const publishedEntries: Array<[string, ExportTarget]> = [];
 
-      const output = source.replace(/^\.\/src\//, outDir);
-      return [
-        subpath,
-        {
-          types: output.replace(/\.tsx?$/, ".d.ts"),
-          bun: source,
-          ...(options.worker ? { worker: source } : {}),
-          default: output.replace(/\.tsx?$/, ".js"),
-        },
-      ];
-    }),
-  );
+  for (const [subpath, rawEntry] of Object.entries(sourceExports)) {
+    const source = sourceEntryOf(rawEntry);
+    // Non-source entries (bin scripts, package.json, pre-built dist/) stay as-is.
+    if (source === null || !source.startsWith("./src/")) {
+      workspaceEntries.push([subpath, rawEntry]);
+      publishedEntries.push([subpath, rawEntry]);
+      continue;
+    }
+    if (options.sourceOnly?.includes(subpath)) {
+      const entry = { types: source, bun: source, default: source };
+      workspaceEntries.push([subpath, entry]);
+      publishedEntries.push([subpath, entry]);
+      continue;
+    }
+
+    const output = source.replace(/^\.\/src\//, outDir);
+    const types = output.replace(/\.tsx?$/, ".d.ts");
+    const worker = options.worker ? { worker: source } : {};
+    workspaceEntries.push([
+      subpath,
+      { "alchemy-source": source, types, bun: source, ...worker, default: source },
+    ]);
+    publishedEntries.push([
+      subpath,
+      { types, bun: source, ...worker, default: output.replace(/\.tsx?$/, ".js") },
+    ]);
+  }
+
+  const workspaceExports = Object.fromEntries(workspaceEntries);
 
   // Blocks go just before `./*` so the published map reads top to bottom.
   const blocks = options.generate ? yield* internalBlocks(packageDirectory) : {};
   const published = Object.fromEntries(
-    Object.entries(exports).flatMap((entry) =>
+    publishedEntries.flatMap((entry) =>
       entry[0] === "./*" ? [...Object.entries(blocks), entry] : [entry],
     ),
   );
@@ -266,7 +293,11 @@ const syncPublishExports = Effect.fn(function* (
   yield* fs.writeFileString(
     packageJsonPath,
     JSON.stringify(
-      { ...packageJson, publishConfig: { ...packageJson.publishConfig, exports: published } },
+      {
+        ...packageJson,
+        exports: workspaceExports,
+        publishConfig: { ...packageJson.publishConfig, exports: published },
+      },
       null,
       2,
     ) + "\n",

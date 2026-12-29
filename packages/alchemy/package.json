@@ -32,22 +32,102 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./Auth": "./src/Auth/index.ts",
-    "./Alchemist": "./src/Alchemist/index.ts",
-    "./Command": "./src/Command/index.ts",
-    "./Bundle": "./src/Bundle/index.ts",
-    "./Cli": "./src/Cli/index.ts",
-    "./DNS": "./src/DNS/index.ts",
-    "./Runtime/Bootstrap": "./src/Runtime/Bootstrap.ts",
-    "./Runtime/ContainerBun": "./src/Runtime/ContainerBun.ts",
-    "./Runtime/ContainerNode": "./src/Runtime/ContainerNode.ts",
-    "./Runtime/ContainerProcess": "./src/Runtime/ContainerProcess.ts",
-    "./Runtime/ManagedHttpShutdown": "./src/Runtime/ManagedHttpShutdown.ts",
-    "./Secrets": "./src/Secrets/index.ts",
-    "./State": "./src/State/index.ts",
-    "./Util": "./src/Util/index.ts",
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
+    "./Auth": {
+      "alchemy-source": "./src/Auth/index.ts",
+      "types": "./lib/Auth/index.d.ts",
+      "bun": "./src/Auth/index.ts",
+      "default": "./src/Auth/index.ts"
+    },
+    "./Alchemist": {
+      "alchemy-source": "./src/Alchemist/index.ts",
+      "types": "./lib/Alchemist/index.d.ts",
+      "bun": "./src/Alchemist/index.ts",
+      "default": "./src/Alchemist/index.ts"
+    },
+    "./Command": {
+      "alchemy-source": "./src/Command/index.ts",
+      "types": "./lib/Command/index.d.ts",
+      "bun": "./src/Command/index.ts",
+      "default": "./src/Command/index.ts"
+    },
+    "./Bundle": {
+      "alchemy-source": "./src/Bundle/index.ts",
+      "types": "./lib/Bundle/index.d.ts",
+      "bun": "./src/Bundle/index.ts",
+      "default": "./src/Bundle/index.ts"
+    },
+    "./Cli": {
+      "alchemy-source": "./src/Cli/index.ts",
+      "types": "./lib/Cli/index.d.ts",
+      "bun": "./src/Cli/index.ts",
+      "default": "./src/Cli/index.ts"
+    },
+    "./DNS": {
+      "alchemy-source": "./src/DNS/index.ts",
+      "types": "./lib/DNS/index.d.ts",
+      "bun": "./src/DNS/index.ts",
+      "default": "./src/DNS/index.ts"
+    },
+    "./Runtime/Bootstrap": {
+      "alchemy-source": "./src/Runtime/Bootstrap.ts",
+      "types": "./lib/Runtime/Bootstrap.d.ts",
+      "bun": "./src/Runtime/Bootstrap.ts",
+      "default": "./src/Runtime/Bootstrap.ts"
+    },
+    "./Runtime/ContainerBun": {
+      "alchemy-source": "./src/Runtime/ContainerBun.ts",
+      "types": "./lib/Runtime/ContainerBun.d.ts",
+      "bun": "./src/Runtime/ContainerBun.ts",
+      "default": "./src/Runtime/ContainerBun.ts"
+    },
+    "./Runtime/ContainerNode": {
+      "alchemy-source": "./src/Runtime/ContainerNode.ts",
+      "types": "./lib/Runtime/ContainerNode.d.ts",
+      "bun": "./src/Runtime/ContainerNode.ts",
+      "default": "./src/Runtime/ContainerNode.ts"
+    },
+    "./Runtime/ContainerProcess": {
+      "alchemy-source": "./src/Runtime/ContainerProcess.ts",
+      "types": "./lib/Runtime/ContainerProcess.d.ts",
+      "bun": "./src/Runtime/ContainerProcess.ts",
+      "default": "./src/Runtime/ContainerProcess.ts"
+    },
+    "./Runtime/ManagedHttpShutdown": {
+      "alchemy-source": "./src/Runtime/ManagedHttpShutdown.ts",
+      "types": "./lib/Runtime/ManagedHttpShutdown.d.ts",
+      "bun": "./src/Runtime/ManagedHttpShutdown.ts",
+      "default": "./src/Runtime/ManagedHttpShutdown.ts"
+    },
+    "./Secrets": {
+      "alchemy-source": "./src/Secrets/index.ts",
+      "types": "./lib/Secrets/index.d.ts",
+      "bun": "./src/Secrets/index.ts",
+      "default": "./src/Secrets/index.ts"
+    },
+    "./State": {
+      "alchemy-source": "./src/State/index.ts",
+      "types": "./lib/State/index.d.ts",
+      "bun": "./src/State/index.ts",
+      "default": "./src/State/index.ts"
+    },
+    "./Util": {
+      "alchemy-source": "./src/Util/index.ts",
+      "types": "./lib/Util/index.d.ts",
+      "bun": "./src/Util/index.ts",
+      "default": "./src/Util/index.ts"
+    },
     "./bin/alchemy.js": "./bin/alchemy.js",
     "./bin/exec.js": "./bin/exec.js"
   },

@@ -28,22 +28,118 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Anthropic": "./src/Anthropic/index.ts",
-    "./Archil": "./src/Archil/index.ts",
-    "./AWS": "./src/AWS/index.ts",
-    "./Azure": "./src/Azure/index.ts",
-    "./Boat": "./src/Boat/index.ts",
-    "./ClaudeCode": "./src/ClaudeCode/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./Daytona": "./src/Daytona/index.ts",
-    "./E2B": "./src/E2B/index.ts",
-    "./EffectCluster": "./src/EffectCluster/index.ts",
-    "./GCP": "./src/GCP/index.ts",
-    "./Modal": "./src/Modal/index.ts",
-    "./OpenAI": "./src/OpenAI/index.ts",
-    "./Rivet": "./src/Rivet/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./Anthropic": {
+      "alchemy-source": "./src/Anthropic/index.ts",
+      "types": "./lib/Anthropic/index.d.ts",
+      "bun": "./src/Anthropic/index.ts",
+      "worker": "./src/Anthropic/index.ts",
+      "default": "./src/Anthropic/index.ts"
+    },
+    "./Archil": {
+      "alchemy-source": "./src/Archil/index.ts",
+      "types": "./lib/Archil/index.d.ts",
+      "bun": "./src/Archil/index.ts",
+      "worker": "./src/Archil/index.ts",
+      "default": "./src/Archil/index.ts"
+    },
+    "./AWS": {
+      "alchemy-source": "./src/AWS/index.ts",
+      "types": "./lib/AWS/index.d.ts",
+      "bun": "./src/AWS/index.ts",
+      "worker": "./src/AWS/index.ts",
+      "default": "./src/AWS/index.ts"
+    },
+    "./Azure": {
+      "alchemy-source": "./src/Azure/index.ts",
+      "types": "./lib/Azure/index.d.ts",
+      "bun": "./src/Azure/index.ts",
+      "worker": "./src/Azure/index.ts",
+      "default": "./src/Azure/index.ts"
+    },
+    "./Boat": {
+      "alchemy-source": "./src/Boat/index.ts",
+      "types": "./lib/Boat/index.d.ts",
+      "bun": "./src/Boat/index.ts",
+      "worker": "./src/Boat/index.ts",
+      "default": "./src/Boat/index.ts"
+    },
+    "./ClaudeCode": {
+      "alchemy-source": "./src/ClaudeCode/index.ts",
+      "types": "./lib/ClaudeCode/index.d.ts",
+      "bun": "./src/ClaudeCode/index.ts",
+      "worker": "./src/ClaudeCode/index.ts",
+      "default": "./src/ClaudeCode/index.ts"
+    },
+    "./Cloudflare": {
+      "alchemy-source": "./src/Cloudflare/index.ts",
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "worker": "./src/Cloudflare/index.ts",
+      "default": "./src/Cloudflare/index.ts"
+    },
+    "./Daytona": {
+      "alchemy-source": "./src/Daytona/index.ts",
+      "types": "./lib/Daytona/index.d.ts",
+      "bun": "./src/Daytona/index.ts",
+      "worker": "./src/Daytona/index.ts",
+      "default": "./src/Daytona/index.ts"
+    },
+    "./E2B": {
+      "alchemy-source": "./src/E2B/index.ts",
+      "types": "./lib/E2B/index.d.ts",
+      "bun": "./src/E2B/index.ts",
+      "worker": "./src/E2B/index.ts",
+      "default": "./src/E2B/index.ts"
+    },
+    "./EffectCluster": {
+      "alchemy-source": "./src/EffectCluster/index.ts",
+      "types": "./lib/EffectCluster/index.d.ts",
+      "bun": "./src/EffectCluster/index.ts",
+      "worker": "./src/EffectCluster/index.ts",
+      "default": "./src/EffectCluster/index.ts"
+    },
+    "./GCP": {
+      "alchemy-source": "./src/GCP/index.ts",
+      "types": "./lib/GCP/index.d.ts",
+      "bun": "./src/GCP/index.ts",
+      "worker": "./src/GCP/index.ts",
+      "default": "./src/GCP/index.ts"
+    },
+    "./Modal": {
+      "alchemy-source": "./src/Modal/index.ts",
+      "types": "./lib/Modal/index.d.ts",
+      "bun": "./src/Modal/index.ts",
+      "worker": "./src/Modal/index.ts",
+      "default": "./src/Modal/index.ts"
+    },
+    "./OpenAI": {
+      "alchemy-source": "./src/OpenAI/index.ts",
+      "types": "./lib/OpenAI/index.d.ts",
+      "bun": "./src/OpenAI/index.ts",
+      "worker": "./src/OpenAI/index.ts",
+      "default": "./src/OpenAI/index.ts"
+    },
+    "./Rivet": {
+      "alchemy-source": "./src/Rivet/index.ts",
+      "types": "./lib/Rivet/index.d.ts",
+      "bun": "./src/Rivet/index.ts",
+      "worker": "./src/Rivet/index.ts",
+      "default": "./src/Rivet/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

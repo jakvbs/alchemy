@@ -28,10 +28,34 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./MySQL": "./src/MySQL/index.ts",
-    "./Postgres": "./src/Postgres/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./MySQL": {
+      "alchemy-source": "./src/MySQL/index.ts",
+      "types": "./lib/MySQL/index.d.ts",
+      "bun": "./src/MySQL/index.ts",
+      "worker": "./src/MySQL/index.ts",
+      "default": "./src/MySQL/index.ts"
+    },
+    "./Postgres": {
+      "alchemy-source": "./src/Postgres/index.ts",
+      "types": "./lib/Postgres/index.d.ts",
+      "bun": "./src/Postgres/index.ts",
+      "worker": "./src/Postgres/index.ts",
+      "default": "./src/Postgres/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

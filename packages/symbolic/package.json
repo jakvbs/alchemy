@@ -28,7 +28,12 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./*": "./src/*.ts",
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

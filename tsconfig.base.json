@@ -28,6 +28,7 @@
     // Bundler mode
     "module": "Preserve",
     "moduleResolution": "Bundler",
+    "customConditions": ["alchemy-source"],
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
     "verbatimModuleSyntax": true,

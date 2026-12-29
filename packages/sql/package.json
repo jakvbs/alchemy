@@ -28,8 +28,18 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./Migrations": "./src/Migrations/index.ts",
-    "./*": "./src/*.ts",
+    "./Migrations": {
+      "alchemy-source": "./src/Migrations/index.ts",
+      "types": "./lib/Migrations/index.d.ts",
+      "bun": "./src/Migrations/index.ts",
+      "default": "./src/Migrations/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

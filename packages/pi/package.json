@@ -28,10 +28,34 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./EffectCluster": "./src/EffectCluster/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./Cloudflare": {
+      "alchemy-source": "./src/Cloudflare/index.ts",
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "worker": "./src/Cloudflare/index.ts",
+      "default": "./src/Cloudflare/index.ts"
+    },
+    "./EffectCluster": {
+      "alchemy-source": "./src/EffectCluster/index.ts",
+      "types": "./lib/EffectCluster/index.d.ts",
+      "bun": "./src/EffectCluster/index.ts",
+      "worker": "./src/EffectCluster/index.ts",
+      "default": "./src/EffectCluster/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

@@ -33,10 +33,34 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Registry": "./src/Registry.ts",
-    "./Manifest": "./src/Manifest.ts",
-    "./Protocol": "./src/Protocol.ts"
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./Registry": {
+      "alchemy-source": "./src/Registry.ts",
+      "types": "./dist/Registry.d.ts",
+      "bun": "./src/Registry.ts",
+      "worker": "./src/Registry.ts",
+      "default": "./src/Registry.ts"
+    },
+    "./Manifest": {
+      "alchemy-source": "./src/Manifest.ts",
+      "types": "./dist/Manifest.d.ts",
+      "bun": "./src/Manifest.ts",
+      "worker": "./src/Manifest.ts",
+      "default": "./src/Manifest.ts"
+    },
+    "./Protocol": {
+      "alchemy-source": "./src/Protocol.ts",
+      "types": "./dist/Protocol.d.ts",
+      "bun": "./src/Protocol.ts",
+      "worker": "./src/Protocol.ts",
+      "default": "./src/Protocol.ts"
+    }
   },
   "publishConfig": {
     "bin": {

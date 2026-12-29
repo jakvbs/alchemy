@@ -27,168 +27,977 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Bootstrap/*": "./src/Bootstrap/*.ts",
-    "./AccessContextManager": "./src/AccessContextManager/index.ts",
-    "./AgentIdentity": "./src/AgentIdentity/index.ts",
-    "./AgentRegistry": "./src/AgentRegistry/index.ts",
-    "./AIPlatform": "./src/AIPlatform/index.ts",
-    "./AlloyDB": "./src/AlloyDB/index.ts",
-    "./AnalyticsHub": "./src/AnalyticsHub/index.ts",
-    "./AndroidDeviceProvisioning": "./src/AndroidDeviceProvisioning/index.ts",
-    "./AndroidEnterprise": "./src/AndroidEnterprise/index.ts",
-    "./AndroidManagement": "./src/AndroidManagement/index.ts",
-    "./AndroidPublisher": "./src/AndroidPublisher/index.ts",
-    "./ApiGateway": "./src/ApiGateway/index.ts",
-    "./Apigee": "./src/Apigee/index.ts",
-    "./ApiHub": "./src/ApiHub/index.ts",
-    "./ApiKeys": "./src/ApiKeys/index.ts",
-    "./Apim": "./src/Apim/index.ts",
-    "./AppEngine": "./src/AppEngine/index.ts",
-    "./AppHub": "./src/AppHub/index.ts",
-    "./ArtifactRegistry": "./src/ArtifactRegistry/index.ts",
-    "./AssuredWorkloads": "./src/AssuredWorkloads/index.ts",
-    "./AuthorizedBuyersMarketplace": "./src/AuthorizedBuyersMarketplace/index.ts",
-    "./BackupDR": "./src/BackupDR/index.ts",
-    "./BareMetalSolution": "./src/BareMetalSolution/index.ts",
-    "./BeyondCorp": "./src/BeyondCorp/index.ts",
-    "./BigLake": "./src/BigLake/index.ts",
-    "./BigQuery": "./src/BigQuery/index.ts",
-    "./BigQueryConnection": "./src/BigQueryConnection/index.ts",
-    "./BigQueryDataPolicy": "./src/BigQueryDataPolicy/index.ts",
-    "./BigQueryDataTransfer": "./src/BigQueryDataTransfer/index.ts",
-    "./BigQueryReservation": "./src/BigQueryReservation/index.ts",
-    "./Bigtable": "./src/Bigtable/index.ts",
-    "./BillingBudgets": "./src/BillingBudgets/index.ts",
-    "./BinaryAuthorization": "./src/BinaryAuthorization/index.ts",
-    "./CertificateManager": "./src/CertificateManager/index.ts",
-    "./CES": "./src/CES/index.ts",
-    "./ChromeManagement": "./src/ChromeManagement/index.ts",
-    "./CloudAsset": "./src/CloudAsset/index.ts",
-    "./CloudBuild": "./src/CloudBuild/index.ts",
-    "./CloudChannel": "./src/CloudChannel/index.ts",
-    "./CloudControlsPartner": "./src/CloudControlsPartner/index.ts",
-    "./CloudDeploy": "./src/CloudDeploy/index.ts",
-    "./CloudFunctions": "./src/CloudFunctions/index.ts",
-    "./CloudIdentity": "./src/CloudIdentity/index.ts",
-    "./CloudNumberRegistry": "./src/CloudNumberRegistry/index.ts",
-    "./CloudScheduler": "./src/CloudScheduler/index.ts",
-    "./CloudSearch": "./src/CloudSearch/index.ts",
-    "./CloudSupport": "./src/CloudSupport/index.ts",
-    "./CloudTasks": "./src/CloudTasks/index.ts",
-    "./Composer": "./src/Composer/index.ts",
-    "./Compute": "./src/Compute/index.ts",
-    "./Config": "./src/Config/index.ts",
-    "./Connectors": "./src/Connectors/index.ts",
-    "./ContactCenterAIPlatform": "./src/ContactCenterAIPlatform/index.ts",
-    "./ContactCenterInsights": "./src/ContactCenterInsights/index.ts",
-    "./Container": "./src/Container/index.ts",
-    "./ContainerAnalysis": "./src/ContainerAnalysis/index.ts",
-    "./ContentWarehouse": "./src/ContentWarehouse/index.ts",
-    "./DataCatalog": "./src/DataCatalog/index.ts",
-    "./Dataform": "./src/Dataform/index.ts",
-    "./DataLineage": "./src/DataLineage/index.ts",
-    "./DataManager": "./src/DataManager/index.ts",
-    "./DataMigration": "./src/DataMigration/index.ts",
-    "./DataPipelines": "./src/DataPipelines/index.ts",
-    "./Dataplex": "./src/Dataplex/index.ts",
-    "./Dataproc": "./src/Dataproc/index.ts",
-    "./Datastore": "./src/Datastore/index.ts",
-    "./Datastream": "./src/Datastream/index.ts",
-    "./DeploymentManager": "./src/DeploymentManager/index.ts",
-    "./DeveloperConnect": "./src/DeveloperConnect/index.ts",
-    "./Dialogflow": "./src/Dialogflow/index.ts",
-    "./Directory": "./src/Directory/index.ts",
-    "./DiscoveryEngine": "./src/DiscoveryEngine/index.ts",
-    "./DLP": "./src/DLP/index.ts",
-    "./DNS": "./src/DNS/index.ts",
-    "./DocumentAI": "./src/DocumentAI/index.ts",
-    "./EssentialContacts": "./src/EssentialContacts/index.ts",
-    "./Eventarc": "./src/Eventarc/index.ts",
-    "./Filestore": "./src/Filestore/index.ts",
-    "./Firebase": "./src/Firebase/index.ts",
-    "./FirebaseAppCheck": "./src/FirebaseAppCheck/index.ts",
-    "./FirebaseAppDistribution": "./src/FirebaseAppDistribution/index.ts",
-    "./FirebaseAppHosting": "./src/FirebaseAppHosting/index.ts",
-    "./FirebaseDataConnect": "./src/FirebaseDataConnect/index.ts",
-    "./FirebaseRules": "./src/FirebaseRules/index.ts",
-    "./Firestore": "./src/Firestore/index.ts",
-    "./GamesConfiguration": "./src/GamesConfiguration/index.ts",
-    "./GKEBackup": "./src/GKEBackup/index.ts",
-    "./GKEHub": "./src/GKEHub/index.ts",
-    "./GKEOnPrem": "./src/GKEOnPrem/index.ts",
-    "./GmailPostmasterTools": "./src/GmailPostmasterTools/index.ts",
-    "./Healthcare": "./src/Healthcare/index.ts",
-    "./IAM": "./src/IAM/index.ts",
-    "./IAP": "./src/IAP/index.ts",
-    "./Integrations": "./src/Integrations/index.ts",
-    "./Jobs": "./src/Jobs/index.ts",
-    "./KMS": "./src/KMS/index.ts",
-    "./Licensing": "./src/Licensing/index.ts",
-    "./Logging": "./src/Logging/index.ts",
-    "./Looker": "./src/Looker/index.ts",
-    "./ManagedIdentities": "./src/ManagedIdentities/index.ts",
-    "./ManagedKafka": "./src/ManagedKafka/index.ts",
-    "./Memcache": "./src/Memcache/index.ts",
-    "./Metastore": "./src/Metastore/index.ts",
-    "./MigrationCenter": "./src/MigrationCenter/index.ts",
-    "./ML": "./src/ML/index.ts",
-    "./Monitoring": "./src/Monitoring/index.ts",
-    "./NetApp": "./src/NetApp/index.ts",
-    "./NetworkConnectivity": "./src/NetworkConnectivity/index.ts",
-    "./NetworkManagement": "./src/NetworkManagement/index.ts",
-    "./NetworkSecurity": "./src/NetworkSecurity/index.ts",
-    "./NetworkServices": "./src/NetworkServices/index.ts",
-    "./Observability": "./src/Observability/index.ts",
-    "./OracleDatabase": "./src/OracleDatabase/index.ts",
-    "./OrgPolicy": "./src/OrgPolicy/index.ts",
-    "./OSConfig": "./src/OSConfig/index.ts",
-    "./OSLogin": "./src/OSLogin/index.ts",
-    "./ParameterManager": "./src/ParameterManager/index.ts",
-    "./PrivateCA": "./src/PrivateCA/index.ts",
-    "./PubSub": "./src/PubSub/index.ts",
-    "./PubSubLite": "./src/PubSubLite/index.ts",
-    "./RapidMigrationAssessment": "./src/RapidMigrationAssessment/index.ts",
-    "./RealTimeBidding": "./src/RealTimeBidding/index.ts",
-    "./RecaptchaEnterprise": "./src/RecaptchaEnterprise/index.ts",
-    "./RecommendationEngine": "./src/RecommendationEngine/index.ts",
-    "./Redis": "./src/Redis/index.ts",
-    "./ResourceManager": "./src/ResourceManager/index.ts",
-    "./Retail": "./src/Retail/index.ts",
-    "./Run": "./src/Run/index.ts",
-    "./SaasServiceManagement": "./src/SaasServiceManagement/index.ts",
-    "./SasPortal": "./src/SasPortal/index.ts",
-    "./SecretManager": "./src/SecretManager/index.ts",
-    "./SecureSourceManager": "./src/SecureSourceManager/index.ts",
-    "./SecurityCenter": "./src/SecurityCenter/index.ts",
-    "./SecurityPosture": "./src/SecurityPosture/index.ts",
-    "./ServiceDirectory": "./src/ServiceDirectory/index.ts",
-    "./ServiceManagement": "./src/ServiceManagement/index.ts",
-    "./ServiceNetworking": "./src/ServiceNetworking/index.ts",
-    "./ServiceUsage": "./src/ServiceUsage/index.ts",
-    "./SiteVerification": "./src/SiteVerification/index.ts",
-    "./Spanner": "./src/Spanner/index.ts",
-    "./Speech": "./src/Speech/index.ts",
-    "./SQL": "./src/SQL/index.ts",
-    "./StateStore": "./src/StateStore/index.ts",
-    "./Storage": "./src/Storage/index.ts",
-    "./StorageInsights": "./src/StorageInsights/index.ts",
-    "./StorageTransfer": "./src/StorageTransfer/index.ts",
-    "./TPU": "./src/TPU/index.ts",
-    "./Transcoder": "./src/Transcoder/index.ts",
-    "./Translate": "./src/Translate/index.ts",
-    "./Vault": "./src/Vault/index.ts",
-    "./Vision": "./src/Vision/index.ts",
-    "./VMMigration": "./src/VMMigration/index.ts",
-    "./VMwareEngine": "./src/VMwareEngine/index.ts",
-    "./VpcAccess": "./src/VpcAccess/index.ts",
-    "./WebSecurityScanner": "./src/WebSecurityScanner/index.ts",
-    "./Website": "./src/Website/index.ts",
-    "./Workflows": "./src/Workflows/index.ts",
-    "./WorkloadManager": "./src/WorkloadManager/index.ts",
-    "./WorkspaceEvents": "./src/WorkspaceEvents/index.ts",
-    "./Workstations": "./src/Workstations/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./Bootstrap/*": {
+      "types": "./src/Bootstrap/*.ts",
+      "bun": "./src/Bootstrap/*.ts",
+      "default": "./src/Bootstrap/*.ts"
+    },
+    "./AccessContextManager": {
+      "alchemy-source": "./src/AccessContextManager/index.ts",
+      "types": "./lib/AccessContextManager/index.d.ts",
+      "bun": "./src/AccessContextManager/index.ts",
+      "default": "./src/AccessContextManager/index.ts"
+    },
+    "./AgentIdentity": {
+      "alchemy-source": "./src/AgentIdentity/index.ts",
+      "types": "./lib/AgentIdentity/index.d.ts",
+      "bun": "./src/AgentIdentity/index.ts",
+      "default": "./src/AgentIdentity/index.ts"
+    },
+    "./AgentRegistry": {
+      "alchemy-source": "./src/AgentRegistry/index.ts",
+      "types": "./lib/AgentRegistry/index.d.ts",
+      "bun": "./src/AgentRegistry/index.ts",
+      "default": "./src/AgentRegistry/index.ts"
+    },
+    "./AIPlatform": {
+      "alchemy-source": "./src/AIPlatform/index.ts",
+      "types": "./lib/AIPlatform/index.d.ts",
+      "bun": "./src/AIPlatform/index.ts",
+      "default": "./src/AIPlatform/index.ts"
+    },
+    "./AlloyDB": {
+      "alchemy-source": "./src/AlloyDB/index.ts",
+      "types": "./lib/AlloyDB/index.d.ts",
+      "bun": "./src/AlloyDB/index.ts",
+      "default": "./src/AlloyDB/index.ts"
+    },
+    "./AnalyticsHub": {
+      "alchemy-source": "./src/AnalyticsHub/index.ts",
+      "types": "./lib/AnalyticsHub/index.d.ts",
+      "bun": "./src/AnalyticsHub/index.ts",
+      "default": "./src/AnalyticsHub/index.ts"
+    },
+    "./AndroidDeviceProvisioning": {
+      "alchemy-source": "./src/AndroidDeviceProvisioning/index.ts",
+      "types": "./lib/AndroidDeviceProvisioning/index.d.ts",
+      "bun": "./src/AndroidDeviceProvisioning/index.ts",
+      "default": "./src/AndroidDeviceProvisioning/index.ts"
+    },
+    "./AndroidEnterprise": {
+      "alchemy-source": "./src/AndroidEnterprise/index.ts",
+      "types": "./lib/AndroidEnterprise/index.d.ts",
+      "bun": "./src/AndroidEnterprise/index.ts",
+      "default": "./src/AndroidEnterprise/index.ts"
+    },
+    "./AndroidManagement": {
+      "alchemy-source": "./src/AndroidManagement/index.ts",
+      "types": "./lib/AndroidManagement/index.d.ts",
+      "bun": "./src/AndroidManagement/index.ts",
+      "default": "./src/AndroidManagement/index.ts"
+    },
+    "./AndroidPublisher": {
+      "alchemy-source": "./src/AndroidPublisher/index.ts",
+      "types": "./lib/AndroidPublisher/index.d.ts",
+      "bun": "./src/AndroidPublisher/index.ts",
+      "default": "./src/AndroidPublisher/index.ts"
+    },
+    "./ApiGateway": {
+      "alchemy-source": "./src/ApiGateway/index.ts",
+      "types": "./lib/ApiGateway/index.d.ts",
+      "bun": "./src/ApiGateway/index.ts",
+      "default": "./src/ApiGateway/index.ts"
+    },
+    "./Apigee": {
+      "alchemy-source": "./src/Apigee/index.ts",
+      "types": "./lib/Apigee/index.d.ts",
+      "bun": "./src/Apigee/index.ts",
+      "default": "./src/Apigee/index.ts"
+    },
+    "./ApiHub": {
+      "alchemy-source": "./src/ApiHub/index.ts",
+      "types": "./lib/ApiHub/index.d.ts",
+      "bun": "./src/ApiHub/index.ts",
+      "default": "./src/ApiHub/index.ts"
+    },
+    "./ApiKeys": {
+      "alchemy-source": "./src/ApiKeys/index.ts",
+      "types": "./lib/ApiKeys/index.d.ts",
+      "bun": "./src/ApiKeys/index.ts",
+      "default": "./src/ApiKeys/index.ts"
+    },
+    "./Apim": {
+      "alchemy-source": "./src/Apim/index.ts",
+      "types": "./lib/Apim/index.d.ts",
+      "bun": "./src/Apim/index.ts",
+      "default": "./src/Apim/index.ts"
+    },
+    "./AppEngine": {
+      "alchemy-source": "./src/AppEngine/index.ts",
+      "types": "./lib/AppEngine/index.d.ts",
+      "bun": "./src/AppEngine/index.ts",
+      "default": "./src/AppEngine/index.ts"
+    },
+    "./AppHub": {
+      "alchemy-source": "./src/AppHub/index.ts",
+      "types": "./lib/AppHub/index.d.ts",
+      "bun": "./src/AppHub/index.ts",
+      "default": "./src/AppHub/index.ts"
+    },
+    "./ArtifactRegistry": {
+      "alchemy-source": "./src/ArtifactRegistry/index.ts",
+      "types": "./lib/ArtifactRegistry/index.d.ts",
+      "bun": "./src/ArtifactRegistry/index.ts",
+      "default": "./src/ArtifactRegistry/index.ts"
+    },
+    "./AssuredWorkloads": {
+      "alchemy-source": "./src/AssuredWorkloads/index.ts",
+      "types": "./lib/AssuredWorkloads/index.d.ts",
+      "bun": "./src/AssuredWorkloads/index.ts",
+      "default": "./src/AssuredWorkloads/index.ts"
+    },
+    "./AuthorizedBuyersMarketplace": {
+      "alchemy-source": "./src/AuthorizedBuyersMarketplace/index.ts",
+      "types": "./lib/AuthorizedBuyersMarketplace/index.d.ts",
+      "bun": "./src/AuthorizedBuyersMarketplace/index.ts",
+      "default": "./src/AuthorizedBuyersMarketplace/index.ts"
+    },
+    "./BackupDR": {
+      "alchemy-source": "./src/BackupDR/index.ts",
+      "types": "./lib/BackupDR/index.d.ts",
+      "bun": "./src/BackupDR/index.ts",
+      "default": "./src/BackupDR/index.ts"
+    },
+    "./BareMetalSolution": {
+      "alchemy-source": "./src/BareMetalSolution/index.ts",
+      "types": "./lib/BareMetalSolution/index.d.ts",
+      "bun": "./src/BareMetalSolution/index.ts",
+      "default": "./src/BareMetalSolution/index.ts"
+    },
+    "./BeyondCorp": {
+      "alchemy-source": "./src/BeyondCorp/index.ts",
+      "types": "./lib/BeyondCorp/index.d.ts",
+      "bun": "./src/BeyondCorp/index.ts",
+      "default": "./src/BeyondCorp/index.ts"
+    },
+    "./BigLake": {
+      "alchemy-source": "./src/BigLake/index.ts",
+      "types": "./lib/BigLake/index.d.ts",
+      "bun": "./src/BigLake/index.ts",
+      "default": "./src/BigLake/index.ts"
+    },
+    "./BigQuery": {
+      "alchemy-source": "./src/BigQuery/index.ts",
+      "types": "./lib/BigQuery/index.d.ts",
+      "bun": "./src/BigQuery/index.ts",
+      "default": "./src/BigQuery/index.ts"
+    },
+    "./BigQueryConnection": {
+      "alchemy-source": "./src/BigQueryConnection/index.ts",
+      "types": "./lib/BigQueryConnection/index.d.ts",
+      "bun": "./src/BigQueryConnection/index.ts",
+      "default": "./src/BigQueryConnection/index.ts"
+    },
+    "./BigQueryDataPolicy": {
+      "alchemy-source": "./src/BigQueryDataPolicy/index.ts",
+      "types": "./lib/BigQueryDataPolicy/index.d.ts",
+      "bun": "./src/BigQueryDataPolicy/index.ts",
+      "default": "./src/BigQueryDataPolicy/index.ts"
+    },
+    "./BigQueryDataTransfer": {
+      "alchemy-source": "./src/BigQueryDataTransfer/index.ts",
+      "types": "./lib/BigQueryDataTransfer/index.d.ts",
+      "bun": "./src/BigQueryDataTransfer/index.ts",
+      "default": "./src/BigQueryDataTransfer/index.ts"
+    },
+    "./BigQueryReservation": {
+      "alchemy-source": "./src/BigQueryReservation/index.ts",
+      "types": "./lib/BigQueryReservation/index.d.ts",
+      "bun": "./src/BigQueryReservation/index.ts",
+      "default": "./src/BigQueryReservation/index.ts"
+    },
+    "./Bigtable": {
+      "alchemy-source": "./src/Bigtable/index.ts",
+      "types": "./lib/Bigtable/index.d.ts",
+      "bun": "./src/Bigtable/index.ts",
+      "default": "./src/Bigtable/index.ts"
+    },
+    "./BillingBudgets": {
+      "alchemy-source": "./src/BillingBudgets/index.ts",
+      "types": "./lib/BillingBudgets/index.d.ts",
+      "bun": "./src/BillingBudgets/index.ts",
+      "default": "./src/BillingBudgets/index.ts"
+    },
+    "./BinaryAuthorization": {
+      "alchemy-source": "./src/BinaryAuthorization/index.ts",
+      "types": "./lib/BinaryAuthorization/index.d.ts",
+      "bun": "./src/BinaryAuthorization/index.ts",
+      "default": "./src/BinaryAuthorization/index.ts"
+    },
+    "./CertificateManager": {
+      "alchemy-source": "./src/CertificateManager/index.ts",
+      "types": "./lib/CertificateManager/index.d.ts",
+      "bun": "./src/CertificateManager/index.ts",
+      "default": "./src/CertificateManager/index.ts"
+    },
+    "./CES": {
+      "alchemy-source": "./src/CES/index.ts",
+      "types": "./lib/CES/index.d.ts",
+      "bun": "./src/CES/index.ts",
+      "default": "./src/CES/index.ts"
+    },
+    "./ChromeManagement": {
+      "alchemy-source": "./src/ChromeManagement/index.ts",
+      "types": "./lib/ChromeManagement/index.d.ts",
+      "bun": "./src/ChromeManagement/index.ts",
+      "default": "./src/ChromeManagement/index.ts"
+    },
+    "./CloudAsset": {
+      "alchemy-source": "./src/CloudAsset/index.ts",
+      "types": "./lib/CloudAsset/index.d.ts",
+      "bun": "./src/CloudAsset/index.ts",
+      "default": "./src/CloudAsset/index.ts"
+    },
+    "./CloudBuild": {
+      "alchemy-source": "./src/CloudBuild/index.ts",
+      "types": "./lib/CloudBuild/index.d.ts",
+      "bun": "./src/CloudBuild/index.ts",
+      "default": "./src/CloudBuild/index.ts"
+    },
+    "./CloudChannel": {
+      "alchemy-source": "./src/CloudChannel/index.ts",
+      "types": "./lib/CloudChannel/index.d.ts",
+      "bun": "./src/CloudChannel/index.ts",
+      "default": "./src/CloudChannel/index.ts"
+    },
+    "./CloudControlsPartner": {
+      "alchemy-source": "./src/CloudControlsPartner/index.ts",
+      "types": "./lib/CloudControlsPartner/index.d.ts",
+      "bun": "./src/CloudControlsPartner/index.ts",
+      "default": "./src/CloudControlsPartner/index.ts"
+    },
+    "./CloudDeploy": {
+      "alchemy-source": "./src/CloudDeploy/index.ts",
+      "types": "./lib/CloudDeploy/index.d.ts",
+      "bun": "./src/CloudDeploy/index.ts",
+      "default": "./src/CloudDeploy/index.ts"
+    },
+    "./CloudFunctions": {
+      "alchemy-source": "./src/CloudFunctions/index.ts",
+      "types": "./lib/CloudFunctions/index.d.ts",
+      "bun": "./src/CloudFunctions/index.ts",
+      "default": "./src/CloudFunctions/index.ts"
+    },
+    "./CloudIdentity": {
+      "alchemy-source": "./src/CloudIdentity/index.ts",
+      "types": "./lib/CloudIdentity/index.d.ts",
+      "bun": "./src/CloudIdentity/index.ts",
+      "default": "./src/CloudIdentity/index.ts"
+    },
+    "./CloudNumberRegistry": {
+      "alchemy-source": "./src/CloudNumberRegistry/index.ts",
+      "types": "./lib/CloudNumberRegistry/index.d.ts",
+      "bun": "./src/CloudNumberRegistry/index.ts",
+      "default": "./src/CloudNumberRegistry/index.ts"
+    },
+    "./CloudScheduler": {
+      "alchemy-source": "./src/CloudScheduler/index.ts",
+      "types": "./lib/CloudScheduler/index.d.ts",
+      "bun": "./src/CloudScheduler/index.ts",
+      "default": "./src/CloudScheduler/index.ts"
+    },
+    "./CloudSearch": {
+      "alchemy-source": "./src/CloudSearch/index.ts",
+      "types": "./lib/CloudSearch/index.d.ts",
+      "bun": "./src/CloudSearch/index.ts",
+      "default": "./src/CloudSearch/index.ts"
+    },
+    "./CloudSupport": {
+      "alchemy-source": "./src/CloudSupport/index.ts",
+      "types": "./lib/CloudSupport/index.d.ts",
+      "bun": "./src/CloudSupport/index.ts",
+      "default": "./src/CloudSupport/index.ts"
+    },
+    "./CloudTasks": {
+      "alchemy-source": "./src/CloudTasks/index.ts",
+      "types": "./lib/CloudTasks/index.d.ts",
+      "bun": "./src/CloudTasks/index.ts",
+      "default": "./src/CloudTasks/index.ts"
+    },
+    "./Composer": {
+      "alchemy-source": "./src/Composer/index.ts",
+      "types": "./lib/Composer/index.d.ts",
+      "bun": "./src/Composer/index.ts",
+      "default": "./src/Composer/index.ts"
+    },
+    "./Compute": {
+      "alchemy-source": "./src/Compute/index.ts",
+      "types": "./lib/Compute/index.d.ts",
+      "bun": "./src/Compute/index.ts",
+      "default": "./src/Compute/index.ts"
+    },
+    "./Config": {
+      "alchemy-source": "./src/Config/index.ts",
+      "types": "./lib/Config/index.d.ts",
+      "bun": "./src/Config/index.ts",
+      "default": "./src/Config/index.ts"
+    },
+    "./Connectors": {
+      "alchemy-source": "./src/Connectors/index.ts",
+      "types": "./lib/Connectors/index.d.ts",
+      "bun": "./src/Connectors/index.ts",
+      "default": "./src/Connectors/index.ts"
+    },
+    "./ContactCenterAIPlatform": {
+      "alchemy-source": "./src/ContactCenterAIPlatform/index.ts",
+      "types": "./lib/ContactCenterAIPlatform/index.d.ts",
+      "bun": "./src/ContactCenterAIPlatform/index.ts",
+      "default": "./src/ContactCenterAIPlatform/index.ts"
+    },
+    "./ContactCenterInsights": {
+      "alchemy-source": "./src/ContactCenterInsights/index.ts",
+      "types": "./lib/ContactCenterInsights/index.d.ts",
+      "bun": "./src/ContactCenterInsights/index.ts",
+      "default": "./src/ContactCenterInsights/index.ts"
+    },
+    "./Container": {
+      "alchemy-source": "./src/Container/index.ts",
+      "types": "./lib/Container/index.d.ts",
+      "bun": "./src/Container/index.ts",
+      "default": "./src/Container/index.ts"
+    },
+    "./ContainerAnalysis": {
+      "alchemy-source": "./src/ContainerAnalysis/index.ts",
+      "types": "./lib/ContainerAnalysis/index.d.ts",
+      "bun": "./src/ContainerAnalysis/index.ts",
+      "default": "./src/ContainerAnalysis/index.ts"
+    },
+    "./ContentWarehouse": {
+      "alchemy-source": "./src/ContentWarehouse/index.ts",
+      "types": "./lib/ContentWarehouse/index.d.ts",
+      "bun": "./src/ContentWarehouse/index.ts",
+      "default": "./src/ContentWarehouse/index.ts"
+    },
+    "./DataCatalog": {
+      "alchemy-source": "./src/DataCatalog/index.ts",
+      "types": "./lib/DataCatalog/index.d.ts",
+      "bun": "./src/DataCatalog/index.ts",
+      "default": "./src/DataCatalog/index.ts"
+    },
+    "./Dataform": {
+      "alchemy-source": "./src/Dataform/index.ts",
+      "types": "./lib/Dataform/index.d.ts",
+      "bun": "./src/Dataform/index.ts",
+      "default": "./src/Dataform/index.ts"
+    },
+    "./DataLineage": {
+      "alchemy-source": "./src/DataLineage/index.ts",
+      "types": "./lib/DataLineage/index.d.ts",
+      "bun": "./src/DataLineage/index.ts",
+      "default": "./src/DataLineage/index.ts"
+    },
+    "./DataManager": {
+      "alchemy-source": "./src/DataManager/index.ts",
+      "types": "./lib/DataManager/index.d.ts",
+      "bun": "./src/DataManager/index.ts",
+      "default": "./src/DataManager/index.ts"
+    },
+    "./DataMigration": {
+      "alchemy-source": "./src/DataMigration/index.ts",
+      "types": "./lib/DataMigration/index.d.ts",
+      "bun": "./src/DataMigration/index.ts",
+      "default": "./src/DataMigration/index.ts"
+    },
+    "./DataPipelines": {
+      "alchemy-source": "./src/DataPipelines/index.ts",
+      "types": "./lib/DataPipelines/index.d.ts",
+      "bun": "./src/DataPipelines/index.ts",
+      "default": "./src/DataPipelines/index.ts"
+    },
+    "./Dataplex": {
+      "alchemy-source": "./src/Dataplex/index.ts",
+      "types": "./lib/Dataplex/index.d.ts",
+      "bun": "./src/Dataplex/index.ts",
+      "default": "./src/Dataplex/index.ts"
+    },
+    "./Dataproc": {
+      "alchemy-source": "./src/Dataproc/index.ts",
+      "types": "./lib/Dataproc/index.d.ts",
+      "bun": "./src/Dataproc/index.ts",
+      "default": "./src/Dataproc/index.ts"
+    },
+    "./Datastore": {
+      "alchemy-source": "./src/Datastore/index.ts",
+      "types": "./lib/Datastore/index.d.ts",
+      "bun": "./src/Datastore/index.ts",
+      "default": "./src/Datastore/index.ts"
+    },
+    "./Datastream": {
+      "alchemy-source": "./src/Datastream/index.ts",
+      "types": "./lib/Datastream/index.d.ts",
+      "bun": "./src/Datastream/index.ts",
+      "default": "./src/Datastream/index.ts"
+    },
+    "./DeploymentManager": {
+      "alchemy-source": "./src/DeploymentManager/index.ts",
+      "types": "./lib/DeploymentManager/index.d.ts",
+      "bun": "./src/DeploymentManager/index.ts",
+      "default": "./src/DeploymentManager/index.ts"
+    },
+    "./DeveloperConnect": {
+      "alchemy-source": "./src/DeveloperConnect/index.ts",
+      "types": "./lib/DeveloperConnect/index.d.ts",
+      "bun": "./src/DeveloperConnect/index.ts",
+      "default": "./src/DeveloperConnect/index.ts"
+    },
+    "./Dialogflow": {
+      "alchemy-source": "./src/Dialogflow/index.ts",
+      "types": "./lib/Dialogflow/index.d.ts",
+      "bun": "./src/Dialogflow/index.ts",
+      "default": "./src/Dialogflow/index.ts"
+    },
+    "./Directory": {
+      "alchemy-source": "./src/Directory/index.ts",
+      "types": "./lib/Directory/index.d.ts",
+      "bun": "./src/Directory/index.ts",
+      "default": "./src/Directory/index.ts"
+    },
+    "./DiscoveryEngine": {
+      "alchemy-source": "./src/DiscoveryEngine/index.ts",
+      "types": "./lib/DiscoveryEngine/index.d.ts",
+      "bun": "./src/DiscoveryEngine/index.ts",
+      "default": "./src/DiscoveryEngine/index.ts"
+    },
+    "./DLP": {
+      "alchemy-source": "./src/DLP/index.ts",
+      "types": "./lib/DLP/index.d.ts",
+      "bun": "./src/DLP/index.ts",
+      "default": "./src/DLP/index.ts"
+    },
+    "./DNS": {
+      "alchemy-source": "./src/DNS/index.ts",
+      "types": "./lib/DNS/index.d.ts",
+      "bun": "./src/DNS/index.ts",
+      "default": "./src/DNS/index.ts"
+    },
+    "./DocumentAI": {
+      "alchemy-source": "./src/DocumentAI/index.ts",
+      "types": "./lib/DocumentAI/index.d.ts",
+      "bun": "./src/DocumentAI/index.ts",
+      "default": "./src/DocumentAI/index.ts"
+    },
+    "./EssentialContacts": {
+      "alchemy-source": "./src/EssentialContacts/index.ts",
+      "types": "./lib/EssentialContacts/index.d.ts",
+      "bun": "./src/EssentialContacts/index.ts",
+      "default": "./src/EssentialContacts/index.ts"
+    },
+    "./Eventarc": {
+      "alchemy-source": "./src/Eventarc/index.ts",
+      "types": "./lib/Eventarc/index.d.ts",
+      "bun": "./src/Eventarc/index.ts",
+      "default": "./src/Eventarc/index.ts"
+    },
+    "./Filestore": {
+      "alchemy-source": "./src/Filestore/index.ts",
+      "types": "./lib/Filestore/index.d.ts",
+      "bun": "./src/Filestore/index.ts",
+      "default": "./src/Filestore/index.ts"
+    },
+    "./Firebase": {
+      "alchemy-source": "./src/Firebase/index.ts",
+      "types": "./lib/Firebase/index.d.ts",
+      "bun": "./src/Firebase/index.ts",
+      "default": "./src/Firebase/index.ts"
+    },
+    "./FirebaseAppCheck": {
+      "alchemy-source": "./src/FirebaseAppCheck/index.ts",
+      "types": "./lib/FirebaseAppCheck/index.d.ts",
+      "bun": "./src/FirebaseAppCheck/index.ts",
+      "default": "./src/FirebaseAppCheck/index.ts"
+    },
+    "./FirebaseAppDistribution": {
+      "alchemy-source": "./src/FirebaseAppDistribution/index.ts",
+      "types": "./lib/FirebaseAppDistribution/index.d.ts",
+      "bun": "./src/FirebaseAppDistribution/index.ts",
+      "default": "./src/FirebaseAppDistribution/index.ts"
+    },
+    "./FirebaseAppHosting": {
+      "alchemy-source": "./src/FirebaseAppHosting/index.ts",
+      "types": "./lib/FirebaseAppHosting/index.d.ts",
+      "bun": "./src/FirebaseAppHosting/index.ts",
+      "default": "./src/FirebaseAppHosting/index.ts"
+    },
+    "./FirebaseDataConnect": {
+      "alchemy-source": "./src/FirebaseDataConnect/index.ts",
+      "types": "./lib/FirebaseDataConnect/index.d.ts",
+      "bun": "./src/FirebaseDataConnect/index.ts",
+      "default": "./src/FirebaseDataConnect/index.ts"
+    },
+    "./FirebaseRules": {
+      "alchemy-source": "./src/FirebaseRules/index.ts",
+      "types": "./lib/FirebaseRules/index.d.ts",
+      "bun": "./src/FirebaseRules/index.ts",
+      "default": "./src/FirebaseRules/index.ts"
+    },
+    "./Firestore": {
+      "alchemy-source": "./src/Firestore/index.ts",
+      "types": "./lib/Firestore/index.d.ts",
+      "bun": "./src/Firestore/index.ts",
+      "default": "./src/Firestore/index.ts"
+    },
+    "./GamesConfiguration": {
+      "alchemy-source": "./src/GamesConfiguration/index.ts",
+      "types": "./lib/GamesConfiguration/index.d.ts",
+      "bun": "./src/GamesConfiguration/index.ts",
+      "default": "./src/GamesConfiguration/index.ts"
+    },
+    "./GKEBackup": {
+      "alchemy-source": "./src/GKEBackup/index.ts",
+      "types": "./lib/GKEBackup/index.d.ts",
+      "bun": "./src/GKEBackup/index.ts",
+      "default": "./src/GKEBackup/index.ts"
+    },
+    "./GKEHub": {
+      "alchemy-source": "./src/GKEHub/index.ts",
+      "types": "./lib/GKEHub/index.d.ts",
+      "bun": "./src/GKEHub/index.ts",
+      "default": "./src/GKEHub/index.ts"
+    },
+    "./GKEOnPrem": {
+      "alchemy-source": "./src/GKEOnPrem/index.ts",
+      "types": "./lib/GKEOnPrem/index.d.ts",
+      "bun": "./src/GKEOnPrem/index.ts",
+      "default": "./src/GKEOnPrem/index.ts"
+    },
+    "./GmailPostmasterTools": {
+      "alchemy-source": "./src/GmailPostmasterTools/index.ts",
+      "types": "./lib/GmailPostmasterTools/index.d.ts",
+      "bun": "./src/GmailPostmasterTools/index.ts",
+      "default": "./src/GmailPostmasterTools/index.ts"
+    },
+    "./Healthcare": {
+      "alchemy-source": "./src/Healthcare/index.ts",
+      "types": "./lib/Healthcare/index.d.ts",
+      "bun": "./src/Healthcare/index.ts",
+      "default": "./src/Healthcare/index.ts"
+    },
+    "./IAM": {
+      "alchemy-source": "./src/IAM/index.ts",
+      "types": "./lib/IAM/index.d.ts",
+      "bun": "./src/IAM/index.ts",
+      "default": "./src/IAM/index.ts"
+    },
+    "./IAP": {
+      "alchemy-source": "./src/IAP/index.ts",
+      "types": "./lib/IAP/index.d.ts",
+      "bun": "./src/IAP/index.ts",
+      "default": "./src/IAP/index.ts"
+    },
+    "./Integrations": {
+      "alchemy-source": "./src/Integrations/index.ts",
+      "types": "./lib/Integrations/index.d.ts",
+      "bun": "./src/Integrations/index.ts",
+      "default": "./src/Integrations/index.ts"
+    },
+    "./Jobs": {
+      "alchemy-source": "./src/Jobs/index.ts",
+      "types": "./lib/Jobs/index.d.ts",
+      "bun": "./src/Jobs/index.ts",
+      "default": "./src/Jobs/index.ts"
+    },
+    "./KMS": {
+      "alchemy-source": "./src/KMS/index.ts",
+      "types": "./lib/KMS/index.d.ts",
+      "bun": "./src/KMS/index.ts",
+      "default": "./src/KMS/index.ts"
+    },
+    "./Licensing": {
+      "alchemy-source": "./src/Licensing/index.ts",
+      "types": "./lib/Licensing/index.d.ts",
+      "bun": "./src/Licensing/index.ts",
+      "default": "./src/Licensing/index.ts"
+    },
+    "./Logging": {
+      "alchemy-source": "./src/Logging/index.ts",
+      "types": "./lib/Logging/index.d.ts",
+      "bun": "./src/Logging/index.ts",
+      "default": "./src/Logging/index.ts"
+    },
+    "./Looker": {
+      "alchemy-source": "./src/Looker/index.ts",
+      "types": "./lib/Looker/index.d.ts",
+      "bun": "./src/Looker/index.ts",
+      "default": "./src/Looker/index.ts"
+    },
+    "./ManagedIdentities": {
+      "alchemy-source": "./src/ManagedIdentities/index.ts",
+      "types": "./lib/ManagedIdentities/index.d.ts",
+      "bun": "./src/ManagedIdentities/index.ts",
+      "default": "./src/ManagedIdentities/index.ts"
+    },
+    "./ManagedKafka": {
+      "alchemy-source": "./src/ManagedKafka/index.ts",
+      "types": "./lib/ManagedKafka/index.d.ts",
+      "bun": "./src/ManagedKafka/index.ts",
+      "default": "./src/ManagedKafka/index.ts"
+    },
+    "./Memcache": {
+      "alchemy-source": "./src/Memcache/index.ts",
+      "types": "./lib/Memcache/index.d.ts",
+      "bun": "./src/Memcache/index.ts",
+      "default": "./src/Memcache/index.ts"
+    },
+    "./Metastore": {
+      "alchemy-source": "./src/Metastore/index.ts",
+      "types": "./lib/Metastore/index.d.ts",
+      "bun": "./src/Metastore/index.ts",
+      "default": "./src/Metastore/index.ts"
+    },
+    "./MigrationCenter": {
+      "alchemy-source": "./src/MigrationCenter/index.ts",
+      "types": "./lib/MigrationCenter/index.d.ts",
+      "bun": "./src/MigrationCenter/index.ts",
+      "default": "./src/MigrationCenter/index.ts"
+    },
+    "./ML": {
+      "alchemy-source": "./src/ML/index.ts",
+      "types": "./lib/ML/index.d.ts",
+      "bun": "./src/ML/index.ts",
+      "default": "./src/ML/index.ts"
+    },
+    "./Monitoring": {
+      "alchemy-source": "./src/Monitoring/index.ts",
+      "types": "./lib/Monitoring/index.d.ts",
+      "bun": "./src/Monitoring/index.ts",
+      "default": "./src/Monitoring/index.ts"
+    },
+    "./NetApp": {
+      "alchemy-source": "./src/NetApp/index.ts",
+      "types": "./lib/NetApp/index.d.ts",
+      "bun": "./src/NetApp/index.ts",
+      "default": "./src/NetApp/index.ts"
+    },
+    "./NetworkConnectivity": {
+      "alchemy-source": "./src/NetworkConnectivity/index.ts",
+      "types": "./lib/NetworkConnectivity/index.d.ts",
+      "bun": "./src/NetworkConnectivity/index.ts",
+      "default": "./src/NetworkConnectivity/index.ts"
+    },
+    "./NetworkManagement": {
+      "alchemy-source": "./src/NetworkManagement/index.ts",
+      "types": "./lib/NetworkManagement/index.d.ts",
+      "bun": "./src/NetworkManagement/index.ts",
+      "default": "./src/NetworkManagement/index.ts"
+    },
+    "./NetworkSecurity": {
+      "alchemy-source": "./src/NetworkSecurity/index.ts",
+      "types": "./lib/NetworkSecurity/index.d.ts",
+      "bun": "./src/NetworkSecurity/index.ts",
+      "default": "./src/NetworkSecurity/index.ts"
+    },
+    "./NetworkServices": {
+      "alchemy-source": "./src/NetworkServices/index.ts",
+      "types": "./lib/NetworkServices/index.d.ts",
+      "bun": "./src/NetworkServices/index.ts",
+      "default": "./src/NetworkServices/index.ts"
+    },
+    "./Observability": {
+      "alchemy-source": "./src/Observability/index.ts",
+      "types": "./lib/Observability/index.d.ts",
+      "bun": "./src/Observability/index.ts",
+      "default": "./src/Observability/index.ts"
+    },
+    "./OracleDatabase": {
+      "alchemy-source": "./src/OracleDatabase/index.ts",
+      "types": "./lib/OracleDatabase/index.d.ts",
+      "bun": "./src/OracleDatabase/index.ts",
+      "default": "./src/OracleDatabase/index.ts"
+    },
+    "./OrgPolicy": {
+      "alchemy-source": "./src/OrgPolicy/index.ts",
+      "types": "./lib/OrgPolicy/index.d.ts",
+      "bun": "./src/OrgPolicy/index.ts",
+      "default": "./src/OrgPolicy/index.ts"
+    },
+    "./OSConfig": {
+      "alchemy-source": "./src/OSConfig/index.ts",
+      "types": "./lib/OSConfig/index.d.ts",
+      "bun": "./src/OSConfig/index.ts",
+      "default": "./src/OSConfig/index.ts"
+    },
+    "./OSLogin": {
+      "alchemy-source": "./src/OSLogin/index.ts",
+      "types": "./lib/OSLogin/index.d.ts",
+      "bun": "./src/OSLogin/index.ts",
+      "default": "./src/OSLogin/index.ts"
+    },
+    "./ParameterManager": {
+      "alchemy-source": "./src/ParameterManager/index.ts",
+      "types": "./lib/ParameterManager/index.d.ts",
+      "bun": "./src/ParameterManager/index.ts",
+      "default": "./src/ParameterManager/index.ts"
+    },
+    "./PrivateCA": {
+      "alchemy-source": "./src/PrivateCA/index.ts",
+      "types": "./lib/PrivateCA/index.d.ts",
+      "bun": "./src/PrivateCA/index.ts",
+      "default": "./src/PrivateCA/index.ts"
+    },
+    "./PubSub": {
+      "alchemy-source": "./src/PubSub/index.ts",
+      "types": "./lib/PubSub/index.d.ts",
+      "bun": "./src/PubSub/index.ts",
+      "default": "./src/PubSub/index.ts"
+    },
+    "./PubSubLite": {
+      "alchemy-source": "./src/PubSubLite/index.ts",
+      "types": "./lib/PubSubLite/index.d.ts",
+      "bun": "./src/PubSubLite/index.ts",
+      "default": "./src/PubSubLite/index.ts"
+    },
+    "./RapidMigrationAssessment": {
+      "alchemy-source": "./src/RapidMigrationAssessment/index.ts",
+      "types": "./lib/RapidMigrationAssessment/index.d.ts",
+      "bun": "./src/RapidMigrationAssessment/index.ts",
+      "default": "./src/RapidMigrationAssessment/index.ts"
+    },
+    "./RealTimeBidding": {
+      "alchemy-source": "./src/RealTimeBidding/index.ts",
+      "types": "./lib/RealTimeBidding/index.d.ts",
+      "bun": "./src/RealTimeBidding/index.ts",
+      "default": "./src/RealTimeBidding/index.ts"
+    },
+    "./RecaptchaEnterprise": {
+      "alchemy-source": "./src/RecaptchaEnterprise/index.ts",
+      "types": "./lib/RecaptchaEnterprise/index.d.ts",
+      "bun": "./src/RecaptchaEnterprise/index.ts",
+      "default": "./src/RecaptchaEnterprise/index.ts"
+    },
+    "./RecommendationEngine": {
+      "alchemy-source": "./src/RecommendationEngine/index.ts",
+      "types": "./lib/RecommendationEngine/index.d.ts",
+      "bun": "./src/RecommendationEngine/index.ts",
+      "default": "./src/RecommendationEngine/index.ts"
+    },
+    "./Redis": {
+      "alchemy-source": "./src/Redis/index.ts",
+      "types": "./lib/Redis/index.d.ts",
+      "bun": "./src/Redis/index.ts",
+      "default": "./src/Redis/index.ts"
+    },
+    "./ResourceManager": {
+      "alchemy-source": "./src/ResourceManager/index.ts",
+      "types": "./lib/ResourceManager/index.d.ts",
+      "bun": "./src/ResourceManager/index.ts",
+      "default": "./src/ResourceManager/index.ts"
+    },
+    "./Retail": {
+      "alchemy-source": "./src/Retail/index.ts",
+      "types": "./lib/Retail/index.d.ts",
+      "bun": "./src/Retail/index.ts",
+      "default": "./src/Retail/index.ts"
+    },
+    "./Run": {
+      "alchemy-source": "./src/Run/index.ts",
+      "types": "./lib/Run/index.d.ts",
+      "bun": "./src/Run/index.ts",
+      "default": "./src/Run/index.ts"
+    },
+    "./SaasServiceManagement": {
+      "alchemy-source": "./src/SaasServiceManagement/index.ts",
+      "types": "./lib/SaasServiceManagement/index.d.ts",
+      "bun": "./src/SaasServiceManagement/index.ts",
+      "default": "./src/SaasServiceManagement/index.ts"
+    },
+    "./SasPortal": {
+      "alchemy-source": "./src/SasPortal/index.ts",
+      "types": "./lib/SasPortal/index.d.ts",
+      "bun": "./src/SasPortal/index.ts",
+      "default": "./src/SasPortal/index.ts"
+    },
+    "./SecretManager": {
+      "alchemy-source": "./src/SecretManager/index.ts",
+      "types": "./lib/SecretManager/index.d.ts",
+      "bun": "./src/SecretManager/index.ts",
+      "default": "./src/SecretManager/index.ts"
+    },
+    "./SecureSourceManager": {
+      "alchemy-source": "./src/SecureSourceManager/index.ts",
+      "types": "./lib/SecureSourceManager/index.d.ts",
+      "bun": "./src/SecureSourceManager/index.ts",
+      "default": "./src/SecureSourceManager/index.ts"
+    },
+    "./SecurityCenter": {
+      "alchemy-source": "./src/SecurityCenter/index.ts",
+      "types": "./lib/SecurityCenter/index.d.ts",
+      "bun": "./src/SecurityCenter/index.ts",
+      "default": "./src/SecurityCenter/index.ts"
+    },
+    "./SecurityPosture": {
+      "alchemy-source": "./src/SecurityPosture/index.ts",
+      "types": "./lib/SecurityPosture/index.d.ts",
+      "bun": "./src/SecurityPosture/index.ts",
+      "default": "./src/SecurityPosture/index.ts"
+    },
+    "./ServiceDirectory": {
+      "alchemy-source": "./src/ServiceDirectory/index.ts",
+      "types": "./lib/ServiceDirectory/index.d.ts",
+      "bun": "./src/ServiceDirectory/index.ts",
+      "default": "./src/ServiceDirectory/index.ts"
+    },
+    "./ServiceManagement": {
+      "alchemy-source": "./src/ServiceManagement/index.ts",
+      "types": "./lib/ServiceManagement/index.d.ts",
+      "bun": "./src/ServiceManagement/index.ts",
+      "default": "./src/ServiceManagement/index.ts"
+    },
+    "./ServiceNetworking": {
+      "alchemy-source": "./src/ServiceNetworking/index.ts",
+      "types": "./lib/ServiceNetworking/index.d.ts",
+      "bun": "./src/ServiceNetworking/index.ts",
+      "default": "./src/ServiceNetworking/index.ts"
+    },
+    "./ServiceUsage": {
+      "alchemy-source": "./src/ServiceUsage/index.ts",
+      "types": "./lib/ServiceUsage/index.d.ts",
+      "bun": "./src/ServiceUsage/index.ts",
+      "default": "./src/ServiceUsage/index.ts"
+    },
+    "./SiteVerification": {
+      "alchemy-source": "./src/SiteVerification/index.ts",
+      "types": "./lib/SiteVerification/index.d.ts",
+      "bun": "./src/SiteVerification/index.ts",
+      "default": "./src/SiteVerification/index.ts"
+    },
+    "./Spanner": {
+      "alchemy-source": "./src/Spanner/index.ts",
+      "types": "./lib/Spanner/index.d.ts",
+      "bun": "./src/Spanner/index.ts",
+      "default": "./src/Spanner/index.ts"
+    },
+    "./Speech": {
+      "alchemy-source": "./src/Speech/index.ts",
+      "types": "./lib/Speech/index.d.ts",
+      "bun": "./src/Speech/index.ts",
+      "default": "./src/Speech/index.ts"
+    },
+    "./SQL": {
+      "alchemy-source": "./src/SQL/index.ts",
+      "types": "./lib/SQL/index.d.ts",
+      "bun": "./src/SQL/index.ts",
+      "default": "./src/SQL/index.ts"
+    },
+    "./StateStore": {
+      "alchemy-source": "./src/StateStore/index.ts",
+      "types": "./lib/StateStore/index.d.ts",
+      "bun": "./src/StateStore/index.ts",
+      "default": "./src/StateStore/index.ts"
+    },
+    "./Storage": {
+      "alchemy-source": "./src/Storage/index.ts",
+      "types": "./lib/Storage/index.d.ts",
+      "bun": "./src/Storage/index.ts",
+      "default": "./src/Storage/index.ts"
+    },
+    "./StorageInsights": {
+      "alchemy-source": "./src/StorageInsights/index.ts",
+      "types": "./lib/StorageInsights/index.d.ts",
+      "bun": "./src/StorageInsights/index.ts",
+      "default": "./src/StorageInsights/index.ts"
+    },
+    "./StorageTransfer": {
+      "alchemy-source": "./src/StorageTransfer/index.ts",
+      "types": "./lib/StorageTransfer/index.d.ts",
+      "bun": "./src/StorageTransfer/index.ts",
+      "default": "./src/StorageTransfer/index.ts"
+    },
+    "./TPU": {
+      "alchemy-source": "./src/TPU/index.ts",
+      "types": "./lib/TPU/index.d.ts",
+      "bun": "./src/TPU/index.ts",
+      "default": "./src/TPU/index.ts"
+    },
+    "./Transcoder": {
+      "alchemy-source": "./src/Transcoder/index.ts",
+      "types": "./lib/Transcoder/index.d.ts",
+      "bun": "./src/Transcoder/index.ts",
+      "default": "./src/Transcoder/index.ts"
+    },
+    "./Translate": {
+      "alchemy-source": "./src/Translate/index.ts",
+      "types": "./lib/Translate/index.d.ts",
+      "bun": "./src/Translate/index.ts",
+      "default": "./src/Translate/index.ts"
+    },
+    "./Vault": {
+      "alchemy-source": "./src/Vault/index.ts",
+      "types": "./lib/Vault/index.d.ts",
+      "bun": "./src/Vault/index.ts",
+      "default": "./src/Vault/index.ts"
+    },
+    "./Vision": {
+      "alchemy-source": "./src/Vision/index.ts",
+      "types": "./lib/Vision/index.d.ts",
+      "bun": "./src/Vision/index.ts",
+      "default": "./src/Vision/index.ts"
+    },
+    "./VMMigration": {
+      "alchemy-source": "./src/VMMigration/index.ts",
+      "types": "./lib/VMMigration/index.d.ts",
+      "bun": "./src/VMMigration/index.ts",
+      "default": "./src/VMMigration/index.ts"
+    },
+    "./VMwareEngine": {
+      "alchemy-source": "./src/VMwareEngine/index.ts",
+      "types": "./lib/VMwareEngine/index.d.ts",
+      "bun": "./src/VMwareEngine/index.ts",
+      "default": "./src/VMwareEngine/index.ts"
+    },
+    "./VpcAccess": {
+      "alchemy-source": "./src/VpcAccess/index.ts",
+      "types": "./lib/VpcAccess/index.d.ts",
+      "bun": "./src/VpcAccess/index.ts",
+      "default": "./src/VpcAccess/index.ts"
+    },
+    "./WebSecurityScanner": {
+      "alchemy-source": "./src/WebSecurityScanner/index.ts",
+      "types": "./lib/WebSecurityScanner/index.d.ts",
+      "bun": "./src/WebSecurityScanner/index.ts",
+      "default": "./src/WebSecurityScanner/index.ts"
+    },
+    "./Website": {
+      "alchemy-source": "./src/Website/index.ts",
+      "types": "./lib/Website/index.d.ts",
+      "bun": "./src/Website/index.ts",
+      "default": "./src/Website/index.ts"
+    },
+    "./Workflows": {
+      "alchemy-source": "./src/Workflows/index.ts",
+      "types": "./lib/Workflows/index.d.ts",
+      "bun": "./src/Workflows/index.ts",
+      "default": "./src/Workflows/index.ts"
+    },
+    "./WorkloadManager": {
+      "alchemy-source": "./src/WorkloadManager/index.ts",
+      "types": "./lib/WorkloadManager/index.d.ts",
+      "bun": "./src/WorkloadManager/index.ts",
+      "default": "./src/WorkloadManager/index.ts"
+    },
+    "./WorkspaceEvents": {
+      "alchemy-source": "./src/WorkspaceEvents/index.ts",
+      "types": "./lib/WorkspaceEvents/index.d.ts",
+      "bun": "./src/WorkspaceEvents/index.ts",
+      "default": "./src/WorkspaceEvents/index.ts"
+    },
+    "./Workstations": {
+      "alchemy-source": "./src/Workstations/index.ts",
+      "types": "./lib/Workstations/index.d.ts",
+      "bun": "./src/Workstations/index.ts",
+      "default": "./src/Workstations/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

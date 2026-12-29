@@ -28,21 +28,111 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./AWS": "./src/AWS/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./D1": "./src/D1/index.ts",
-    "./Docker": "./src/Docker/index.ts",
-    "./Fly": "./src/Fly/index.ts",
-    "./GCP": "./src/GCP/index.ts",
-    "./Hetzner": "./src/Hetzner/index.ts",
-    "./Kubernetes": "./src/Kubernetes/index.ts",
-    "./KV": "./src/KV/index.ts",
-    "./Queues": "./src/Queues/index.ts",
-    "./R2": "./src/R2/index.ts",
-    "./Railway": "./src/Railway/index.ts",
-    "./Workflows": "./src/Workflows/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "alchemy-source": "./src/index.ts",
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./AWS": {
+      "alchemy-source": "./src/AWS/index.ts",
+      "types": "./lib/AWS/index.d.ts",
+      "bun": "./src/AWS/index.ts",
+      "worker": "./src/AWS/index.ts",
+      "default": "./src/AWS/index.ts"
+    },
+    "./Cloudflare": {
+      "alchemy-source": "./src/Cloudflare/index.ts",
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "worker": "./src/Cloudflare/index.ts",
+      "default": "./src/Cloudflare/index.ts"
+    },
+    "./D1": {
+      "alchemy-source": "./src/D1/index.ts",
+      "types": "./lib/D1/index.d.ts",
+      "bun": "./src/D1/index.ts",
+      "worker": "./src/D1/index.ts",
+      "default": "./src/D1/index.ts"
+    },
+    "./Docker": {
+      "alchemy-source": "./src/Docker/index.ts",
+      "types": "./lib/Docker/index.d.ts",
+      "bun": "./src/Docker/index.ts",
+      "worker": "./src/Docker/index.ts",
+      "default": "./src/Docker/index.ts"
+    },
+    "./Fly": {
+      "alchemy-source": "./src/Fly/index.ts",
+      "types": "./lib/Fly/index.d.ts",
+      "bun": "./src/Fly/index.ts",
+      "worker": "./src/Fly/index.ts",
+      "default": "./src/Fly/index.ts"
+    },
+    "./GCP": {
+      "alchemy-source": "./src/GCP/index.ts",
+      "types": "./lib/GCP/index.d.ts",
+      "bun": "./src/GCP/index.ts",
+      "worker": "./src/GCP/index.ts",
+      "default": "./src/GCP/index.ts"
+    },
+    "./Hetzner": {
+      "alchemy-source": "./src/Hetzner/index.ts",
+      "types": "./lib/Hetzner/index.d.ts",
+      "bun": "./src/Hetzner/index.ts",
+      "worker": "./src/Hetzner/index.ts",
+      "default": "./src/Hetzner/index.ts"
+    },
+    "./Kubernetes": {
+      "alchemy-source": "./src/Kubernetes/index.ts",
+      "types": "./lib/Kubernetes/index.d.ts",
+      "bun": "./src/Kubernetes/index.ts",
+      "worker": "./src/Kubernetes/index.ts",
+      "default": "./src/Kubernetes/index.ts"
+    },
+    "./KV": {
+      "alchemy-source": "./src/KV/index.ts",
+      "types": "./lib/KV/index.d.ts",
+      "bun": "./src/KV/index.ts",
+      "worker": "./src/KV/index.ts",
+      "default": "./src/KV/index.ts"
+    },
+    "./Queues": {
+      "alchemy-source": "./src/Queues/index.ts",
+      "types": "./lib/Queues/index.d.ts",
+      "bun": "./src/Queues/index.ts",
+      "worker": "./src/Queues/index.ts",
+      "default": "./src/Queues/index.ts"
+    },
+    "./R2": {
+      "alchemy-source": "./src/R2/index.ts",
+      "types": "./lib/R2/index.d.ts",
+      "bun": "./src/R2/index.ts",
+      "worker": "./src/R2/index.ts",
+      "default": "./src/R2/index.ts"
+    },
+    "./Railway": {
+      "alchemy-source": "./src/Railway/index.ts",
+      "types": "./lib/Railway/index.d.ts",
+      "bun": "./src/Railway/index.ts",
+      "worker": "./src/Railway/index.ts",
+      "default": "./src/Railway/index.ts"
+    },
+    "./Workflows": {
+      "alchemy-source": "./src/Workflows/index.ts",
+      "types": "./lib/Workflows/index.d.ts",
+      "bun": "./src/Workflows/index.ts",
+      "worker": "./src/Workflows/index.ts",
+      "default": "./src/Workflows/index.ts"
+    },
+    "./*": {
+      "alchemy-source": "./src/*.ts",
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./src/*.ts"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
