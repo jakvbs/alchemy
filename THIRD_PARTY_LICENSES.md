@@ -133,6 +133,15 @@ Copyright 2026 Convex, Inc.
 The Convex portions are provided under the Apache License, Version 2.0, which
 is reproduced in `LICENSE`.
 
+## HumanLayer
+
+`.agents/skills/show-me/SKILL.md` adapts HumanLayer's `show-me` skill
+to display visuals in the conversation by default.
+
+Copyright (c) 2026 HumanLayer
+
+The MIT License reproduced in the Astro section above applies to this skill.
+
 ## Upstream source references
 
 - Astro: [`e5cd3347b605d598d50995825f7eb149937fc3e8`](https://github.com/withastro/astro/tree/e5cd3347b605d598d50995825f7eb149937fc3e8)
@@ -146,6 +155,7 @@ is reproduced in `LICENSE`.
 - node-ignore: <https://github.com/kaelzhang/node-ignore>
 - SQLite: <https://github.com/sqlite/sqlite>
 - Convex: <https://github.com/get-convex/convex-backend> (`npm-packages/convex`)
+- [HumanLayer show-me at `3c262914`](https://github.com/humanlayer/skills/tree/3c2629142c5d437428269b1b722b08c0b87f574d/plugins/show-me/skills/show-me)
 
 The first-class `submodules/` checkouts (distilled, floci) are separate works
 governed by the license files in their respective repositories. This notice covers code copied
