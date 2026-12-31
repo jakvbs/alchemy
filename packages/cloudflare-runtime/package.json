@@ -794,7 +794,7 @@
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:cloudflare-test-compat",
+    "vitest": "catalog:",
     "ws": "catalog:"
   },
   "peerDependencies": {

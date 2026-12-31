@@ -66,7 +66,7 @@ catalog:
   "@cloudflare/containers": "^0.3.7"
   "@cloudflare/puppeteer": "^1.4.0"
   "@cloudflare/unenv-preset": "^2.16.2"
-  "@cloudflare/vitest-plugin": "^1.4.0"
+  "@cloudflare/vitest-plugin": "^1.13.2"
   "@cloudflare/workers-types": "5.20261216.1"
   "@effect/ai-anthropic": "~4.2.2"
   "@effect/ai-openai": "~4.2.2"
@@ -245,13 +245,16 @@ catalog:
   tsrs: "7.1.0"
   tsx: "^4.23.15"
   typescript: "7.1.2"
-  unenv: "^2.0.0-rc.24"
+  # @cloudflare/unenv-preset requires this exact prerelease.
+  unenv: "2.0.0-rc.24"
   uuid: "^14.0.3"
   vinext: "^1.4.9"
   vite: "~8.4.4"
   vite-plugin-solid: "^2.11.12"
   vite-plugin-vue-devtools: "^8.1.1"
-  vitest: "^5.1.2"
+  # Vitest and its coverage provider require matching patch versions.
+  vitest: "5.1.2"
+  "@vitest/coverage-v8": "5.1.2"
   vocs: "2.11.1"
   vue: "^3.5.47"
   vue-router: "^5.7.2"
@@ -270,9 +273,6 @@ catalogs:
   # `wrangler.jsonc` (see packages/cloudflare-runtime/src/vite/PARITY.md).
   cloudflare-vite-plugin-v1:
     "@cloudflare/vite-plugin": "^1.72.2"
-  # Cloudflare's worker test plugin does not yet support Vitest 5.
-  cloudflare-test-compat:
-    vitest: "^4.1.12"
   # SvelteKit requires the TypeScript JavaScript compiler API.
   typescript-classic:
     typescript: "6.0.3"
@@ -420,15 +420,6 @@ minimumReleaseAgeExclude:
   - "@neon/config@1.7.1"
   - neon@4.21.1
   - neonctl@4.21.1
-  - vitest@5.0.4
-  - "@vitest/expect@5.0.4"
-  - "@vitest/runner@5.0.4"
-  - "@vitest/snapshot@5.0.4"
-  - "@vitest/spy@5.0.4"
-  - "@vitest/utils@5.0.4"
-  - "@vitest/pretty-format@5.0.4"
-  - "@vitest/mocker@5.0.4"
-  - "@cloudflare/vitest-plugin@1.4.0"
   - miniflare@5.20261216.0
   - wrangler@4.145.0
   - "@foldkit/ui@0.170.0"

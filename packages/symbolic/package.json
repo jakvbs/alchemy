@@ -61,7 +61,7 @@
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "5.0.4",
+    "@vitest/coverage-v8": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
