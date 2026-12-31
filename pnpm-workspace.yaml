@@ -317,6 +317,10 @@ catalogs:
     "@vitejs/plugin-react": "^5.1.4"
 
 packageExtensions:
+  # Starlight Blog still embeds MDX 7. The site's MDX 8 uses markdown-satteri 0.4.
+  "starlight-blog@0.29.0":
+    dependencies:
+      "@astrojs/markdown-satteri": "0.3.8"
   # tsconfck, twoslash and bun-ffi-structs need older compiler APIs.
   # Keep the workspace compiler at TypeScript 7.
   "vite-tsconfig-paths@6.1.1":

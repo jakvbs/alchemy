@@ -67,7 +67,7 @@
     "@iconify-json/simple-icons": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "catalog:typescript-classic",
     "vite": "catalog:"
   }
 }
