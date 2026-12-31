@@ -397,23 +397,11 @@ class IgnoreRule {
   }
 
   get regex() {
-    const key = `_${MODE_IGNORE}` as const;
-
-    if (this[key]) {
-      return this[key];
-    }
-
-    return this._make(MODE_IGNORE, key);
+    return this._regex ?? this._make(MODE_IGNORE, "_regex");
   }
 
   get checkRegex() {
-    const key = `_${MODE_CHECK_IGNORE}` as const;
-
-    if (this[key]) {
-      return this[key];
-    }
-
-    return this._make(MODE_CHECK_IGNORE, key);
+    return this._checkRegex ?? this._make(MODE_CHECK_IGNORE, "_checkRegex");
   }
 
   _make(mode: MatcherMode, key: "_regex" | "_checkRegex"): RegExp {
