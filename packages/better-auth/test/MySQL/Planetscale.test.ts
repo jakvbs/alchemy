@@ -34,13 +34,13 @@ test.provider(
         }),
       );
 
-      // PlanetScale requires TLS — mysql2 parses the `ssl` query param
-      const url =
-        `mysql://${password.username}:${Redacted.value(password.password)}` +
-        `@${password.host}/${database.name}` +
-        `?ssl=${encodeURIComponent('{"rejectUnauthorized":true}')}`;
-
-      const layer = MySQL(url);
+      const url = Redacted.make(
+        `mysql://${encodeURIComponent(password.username)}:${encodeURIComponent(Redacted.value(password.password))}` +
+          `@${password.host}/${encodeURIComponent(database.name)}`,
+      );
+      const layer = MySQL(url, {
+        pool: { ssl: { rejectUnauthorized: true, verifyIdentity: true } },
+      });
       const db = yield* Database.pipe(Effect.provide(layer));
       expect(db.migrate).toBeDefined();
 

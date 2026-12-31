@@ -2,6 +2,7 @@ import { describe, expect, it } from "@alchemy.run/test";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import { AlchemyContext, RuntimeContext } from "alchemy";
 import { sha256 } from "alchemy/Util/sha256";
+import type { BetterAuthOptions } from "better-auth";
 import { organization } from "better-auth/plugins/organization";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -215,7 +216,7 @@ describe("BetterAuth (bun:sqlite)", { tags: ["unit", "local"] }, () => {
 
   it.live("schema fingerprint changes when only a table index changes", () =>
     Effect.gen(function* () {
-      const withIndex = (unique: boolean) => ({
+      const withIndex = (unique: boolean): BetterAuthOptions => ({
         ...baseOptions,
         plugins: [
           {

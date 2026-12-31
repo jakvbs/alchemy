@@ -124,6 +124,9 @@
       "path": "./packages/better-auth/tsconfig.json"
     },
     {
+      "path": "./packages/better-auth/tsconfig.test.json"
+    },
+    {
       "path": "./packages/git/tsconfig.json"
     },
     {
