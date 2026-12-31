@@ -211,16 +211,18 @@ const transientRetry = <A, E extends { _tag: string }, R>(
  * import { BetterAuth } from "@alchemy.run/better-auth";
  * import { AuroraDataApi } from "@alchemy.run/better-auth/AuroraDataApi";
  * import * as AWS from "@alchemy.run/aws";
+ * import * as Effect from "effect/Effect";
  *
  * export const Db = AWS.RDS.Aurora("AuthDb", { subnetIds, securityGroupIds });
  *
- * export default AuthFunction.make(
- *   { main, url: true, memorySize: 512 },
+ * export default class AuthFunction extends AWS.Lambda.Function<AuthFunction>()(
+ *   "AuthFunction",
+ *   { main: import.meta.url, functionUrl: true, memorySize: 512 },
  *   Effect.gen(function* () {
  *     const auth = yield* BetterAuth({ emailAndPassword: { enabled: true } });
- *     return { fetch: ... };
+ *     return { fetch: auth.fetch };
  *   }).pipe(Effect.provide(AuroraDataApi(Db, { database: "postgres" }))),
- * );
+ * ) {}
  * ```
  *
  * ### Serverless v2 scale-from-zero

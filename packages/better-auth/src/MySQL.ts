@@ -54,34 +54,36 @@ export const makeMySQLService = (
   }) as Effect.Effect<DatabaseService>;
 
 /**
- * Generic TCP MySQL database layer for Better Auth, from a connection
- * string.
+ * Generic TCP MySQL database layer for Better Auth, from a redacted
+ * connection string or a source that supplies one.
  *
- * Works with PlanetScale MySQL, Cloudflare Hyperdrive MySQL origins, AWS
- * RDS MySQL, or any literal URL. One `mysql2` pool per execution, closed
- * when the event settles.
- *
+ * Works with PlanetScale MySQL, Cloudflare Hyperdrive MySQL origins,
+ * and AWS RDS MySQL. Each execution opens one `mysql2` pool and closes
+ * it when the event settles.
  *
  * ### Connecting to PlanetScale MySQL
- * PlanetScale requires TLS — pass it in the URL's `ssl` query parameter
- * (mysql2 parses it as JSON).
+ * Set `DATABASE_URL` to the connection string and enable TLS with `pool.ssl`.
  * **Example:** PlanetScale MySQL with TLS
  * ```typescript
  * import { BetterAuth } from "@alchemy.run/better-auth";
  * import { MySQL } from "@alchemy.run/better-auth/MySQL";
+ * import * as Config from "effect/Config";
+ * import * as Effect from "effect/Effect";
+ * import * as Layer from "effect/Layer";
  *
- * const password = yield* Planetscale.MySQLPassword("auth-db", {
- *   database,
- *   role: "admin",
- * });
- * const url =
- *   `mysql://${password.username}:...@${password.host}/${database.name}` +
- *   `?ssl=${encodeURIComponent('{"rejectUnauthorized":true}')}`;
+ * const AuthDatabase = Layer.unwrap(
+ *   Effect.gen(function* () {
+ *     const url = yield* Config.Redacted("DATABASE_URL");
+ *     return MySQL(url, {
+ *       pool: { ssl: { rejectUnauthorized: true, verifyIdentity: true } },
+ *     });
+ *   }),
+ * );
  *
  * Effect.gen(function* () {
  *   const auth = yield* BetterAuth({ emailAndPassword: { enabled: true } });
- *   return { fetch: ... };
- * }).pipe(Effect.provide(MySQL(url)))
+ *   return { fetch: auth.fetch };
+ * }).pipe(Effect.provide(AuthDatabase));
  * ```
  *
  * @layer

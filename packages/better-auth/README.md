@@ -157,18 +157,28 @@ Resource Outputs are bound into the host environment at deploy and read back at 
 
 ## MySQL (generic TCP)
 
-Same shape as Postgres over `mysql2` (optional peer): PlanetScale MySQL, Hyperdrive MySQL origins, RDS MySQL. PlanetScale requires TLS — pass it in the URL's `ssl` query parameter.
+The MySQL layer uses the optional `mysql2` driver. Set `DATABASE_URL` to an existing MySQL connection string. This example reads it as a redacted value and enables TLS for PlanetScale.
 
 ```typescript
+import { BetterAuth } from "@alchemy.run/better-auth";
 import { MySQL } from "@alchemy.run/better-auth/MySQL";
+import * as Config from "effect/Config";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
-const password = yield* Planetscale.MySQLPassword("auth-db", { database, role: "admin" });
-const url = `mysql://${password.username}:...@${password.host}/${database.name}?ssl=${encodeURIComponent('{"rejectUnauthorized":true}')}`;
+const AuthDatabase = Layer.unwrap(
+  Effect.gen(function* () {
+    const url = yield* Config.Redacted("DATABASE_URL");
+    return MySQL(url, {
+      pool: { ssl: { rejectUnauthorized: true, verifyIdentity: true } },
+    });
+  }),
+);
 
 Effect.gen(function* () {
   const auth = yield* BetterAuth({ emailAndPassword: { enabled: true } });
-  // ...
-}).pipe(Effect.provide(MySQL(url)));
+  return { fetch: auth.fetch };
+}).pipe(Effect.provide(AuthDatabase));
 ```
 
 ## AWS Lambda
@@ -177,7 +187,12 @@ No dedicated host layer needed — `auth.fetch` is host-portable. Serve it from 
 
 ```typescript
 import * as Lambda from "@alchemy.run/aws/Lambda";
+import { BetterAuth } from "@alchemy.run/better-auth";
 import { Neon as NeonDatabase } from "@alchemy.run/better-auth/Neon";
+import * as Neon from "@alchemy.run/neon";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 export const AuthDb = Neon.Project("AuthDb");
 
@@ -185,13 +200,13 @@ export class AuthFunction extends Lambda.Function<Lambda.Function>()("AuthFuncti
 
 export default AuthFunction.make(
   // scrypt password hashing needs headroom over the 128 MB default
-  { main, url: true, memorySize: 512, timeout: Duration.seconds(30) },
+  { main: import.meta.url, functionUrl: true, memorySize: 512, timeout: Duration.seconds(30) },
   Effect.gen(function* () {
     const auth = yield* BetterAuth({
       basePath: "/auth",
       emailAndPassword: { enabled: true },
     });
-    return { fetch: /* route /auth/* to auth.fetch */ };
+    return { fetch: auth.fetch };
   }).pipe(
     Effect.provide(
       Layer.unwrap(Effect.map(AuthDb, (db) => NeonDatabase(db.connectionUri))),
