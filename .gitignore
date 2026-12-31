@@ -39,6 +39,8 @@ examples/prisma-tanstack-start/src/prisma/contract.json
 !examples/cloudflare-neon-prisma/src/prisma/generated/contract.d.ts
 !packages/integration-tests/test/Cloudflare/Workers/fixtures/prisma-orm/generated/contract.d.ts
 !packages/integration-tests/test/Prisma/ORM/fixtures/client/generated/contract.d.ts
+# Prisma 8 migration sources import the contract types from their snapshots.
+!**/migrations/snapshots/*/contract.d.ts
 # drizzle-kit's generated durable-sqlite migrations bundle (checked-in test fixture)
 !packages/integration-tests/test/Cloudflare/Workers/fixtures/drizzle-do/drizzle/migrations.js
 # Container image contexts COPY these into the image; without the negation

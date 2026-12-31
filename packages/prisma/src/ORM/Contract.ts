@@ -1,3 +1,5 @@
+import type { Contract as PrismaContract } from "@prisma/orm-postgres/contract/types";
+import type { SqlStorage } from "@prisma/orm-postgres/family-contract/types";
 import * as Artifacts from "alchemy/Artifacts";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
@@ -5,6 +7,7 @@ import { Resource } from "alchemy/Resource";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 import type { Providers } from "../Providers.ts";
 import {
   type EmitResult,
@@ -155,6 +158,37 @@ const placeholderGuidance = (dir: string) =>
     `Or abandon the change: delete ${dir}/ and revert the contract source.`,
   ].join("\n");
 
+const isSqlModel = Schema.is(
+  Schema.Struct({
+    namespaceId: Schema.String,
+    table: Schema.String,
+    fields: Schema.Record(Schema.String, Schema.Struct({ column: Schema.String })),
+  }),
+);
+
+// The CLI can pick a temporary default (for example an empty string) for
+// existing rows. Ask it to generate explicit backfill slots for the author.
+const backfills = (before: PrismaContract<SqlStorage>, after: PrismaContract<SqlStorage>) => {
+  const args: string[] = [];
+  for (const [ns, namespace] of Object.entries(after.domain.namespaces)) {
+    for (const [name, model] of Object.entries(namespace.models)) {
+      const previous = before.domain.namespaces[ns]?.models[name];
+      if (!previous) continue;
+      const storage = model.storage;
+      if (!isSqlModel(storage)) continue;
+      const table = after.storage.namespaces[storage.namespaceId]?.entries.table?.[storage.table];
+      for (const [key, field] of Object.entries(model.fields)) {
+        const old = previous.fields[key];
+        if (field.nullable || (old && !old.nullable)) continue;
+        const column = storage.fields[key]?.column;
+        if (!column || !table?.columns[column] || (!old && table.columns[column].default)) continue;
+        args.push("--backfill", ns === "public" ? `${name}.${key}` : `${ns}.${name}.${key}`);
+      }
+    }
+  }
+  return args;
+};
+
 export const ContractProvider = () =>
   Provider.effect(
     Contract,
@@ -177,6 +211,16 @@ export const ContractProvider = () =>
       // persisted state stays portable across machines/checkouts. Internal
       // filesystem ops always use the absolute forms.
       const relative = (abs: string) => path.relative(process.cwd(), abs);
+
+      const snapshot = (file: string) =>
+        fs.readFileString(file).pipe(
+          Effect.flatMap((text) =>
+            Effect.try({
+              try: () => JSON.parse(text) as PrismaContract<SqlStorage>,
+              catch: () => new CliError({ message: `Invalid contract snapshot: ${file}` }),
+            }),
+          ),
+        );
 
       const emit = (p: ContractProps | undefined, outputPath?: string) =>
         runPrismaCli<EmitResult>(
@@ -207,13 +251,14 @@ export const ContractProvider = () =>
           const packages = yield* readMigrationPackages(resolveMigrationsDir(p));
           const head = resolveGraphHead(packages);
           return {
-            storageHash: emitted.storageHash,
+            storageHash: emitted.contract.storageHash,
             packages,
             head,
             // Drift when the graph doesn't cover the emitted contract, or the
             // head package was planned but never self-emitted (empty ops.json
             // means unfilled placeholders — reconcile re-raises the guidance).
-            changed: head === undefined || head.to !== emitted.storageHash || head.opsEmpty,
+            changed:
+              head === undefined || head.to !== emitted.contract.storageHash || head.opsEmpty,
           };
         }).pipe(Artifacts.cached("Prisma.Contract.detectDrift"));
 
@@ -222,7 +267,7 @@ export const ContractProvider = () =>
         emitted: EmitResult,
         packages: readonly MigrationPackage[],
       ) => ({
-        contractHash: emitted.storageHash,
+        contractHash: emitted.contract.storageHash,
         config: relative(resolveConfig(p)),
         migrationsDir: relative(resolveMigrationsDir(p)),
         migrations: packages.map((pkg) => pkg.dirName),
@@ -281,10 +326,16 @@ export const ContractProvider = () =>
           let packages = yield* readMigrationPackages(migrationsDir);
           const head = resolveGraphHead(packages);
 
-          if (head === undefined || head.to !== emitted.storageHash) {
+          if (head === undefined || head.to !== emitted.contract.storageHash) {
             yield* session.note(
-              `Planning Prisma migration (${head ? `${head.to.slice(0, 8)} →` : "empty →"} ${emitted.storageHash.slice(0, 8)})`,
+              `Planning Prisma migration (${head ? `${head.to.slice(0, 8)} →` : "empty →"} ${emitted.contract.storageHash.slice(0, 8)})`,
             );
+            const backfillArgs = head
+              ? backfills(
+                  yield* snapshot(path.join(migrationsDir, "snapshots", head.to, "contract.json")),
+                  yield* snapshot(emitted.files.json),
+                )
+              : [];
             const plan = yield* runPrismaCli<PlanResult>(
               [
                 "migration",
@@ -296,22 +347,23 @@ export const ContractProvider = () =>
                 // (`{YYYYMMDDTHHmm}_{name}`), so the default slug carries the
                 // target hash to keep two plans in the same minute (e.g.
                 // rapid successive deploys) from colliding.
-                news?.name ?? `migration-${emitted.storageHash.slice(0, 8)}`,
+                news?.name ?? `migration-${emitted.contract.storageHash.slice(0, 8)}`,
                 ...(head ? ["--from", head.to] : []),
+                ...backfillArgs,
               ],
               { cwd: configDir(news) },
             );
-            if (plan.pendingPlaceholders) {
-              const dir = plan.dir
-                ? relative(path.resolve(configDir(news), plan.dir))
+            if (plan.placeholderPaths?.length) {
+              const dir = plan.path
+                ? relative(path.resolve(configDir(news), plan.path))
                 : "the planned migration directory";
               return yield* new CliError({ message: placeholderGuidance(dir) });
             }
-            if (!plan.noOp && plan.dir !== undefined) {
+            if (!plan.noOp && plan.path !== undefined) {
               // Guard against a config/props mismatch: if the CLI wrote the
               // package outside the directory this resource watches, every
               // deploy would re-plan a duplicate package.
-              const planDir = path.resolve(configDir(news), plan.dir);
+              const planDir = path.resolve(configDir(news), plan.path);
               if (!planDir.startsWith(migrationsDir + path.sep)) {
                 return yield* new CliError({
                   message: [

@@ -1,14 +1,25 @@
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
-  id id.uuidv7Native()
+  id Uuid @id @onCreate(uuid(7))
   email String @unique
   name String
-  createdAt temporal.createdAtString()
+  createdAt TimestamptzString @default(now())
   posts Post[]
+
+  @@map("user")
 }
 
 model Post {
-  id id.uuidv7Native()
+  id Uuid @id @onCreate(uuid(7))
   title String
   authorId Uuid
   author User @relation(fields: [authorId], references: [id])
+
+  @@map("post")
 }

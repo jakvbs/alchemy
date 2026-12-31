@@ -125,6 +125,10 @@ function fieldSchema(
     );
   let { schema, expression } = value;
   if (field.many) {
+    if (field.many.elementNullable) {
+      schema = Schema.NullOr(schema);
+      expression = `Schema.NullOr(${expression})`;
+    }
     schema = Schema.Array(schema);
     expression = `Schema.Array(${expression})`;
   }

@@ -1,4 +1,5 @@
 import postgres, { type PostgresClient } from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
 import { Pool } from "pg";
 import type { Contract } from "./contract.d";
 import contractJson from "./contract.json" with { type: "json" };
@@ -26,7 +27,7 @@ export function getDb(): Db {
 
     cached = {
       db: postgres<Contract>({
-        contractJson,
+        contract: contractFromJson<Contract>(contractJson),
         binding: { kind: "pgPool", pool },
       }),
       pool,

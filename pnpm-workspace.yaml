@@ -100,8 +100,8 @@ catalog:
   "@oxc-project/types": "^0.164.0"
   "@playwright/test": "^1.64.0"
   "@tsrx/oxc": "0.20.0"
-  "@prisma/orm-family-sql": "^8.0.0-rc.11"
-  "@prisma/orm-postgres": "^8.0.0-rc.11"
+  "@prisma/orm-family-sql": "^8.0.1"
+  "@prisma/orm-postgres": "^8.0.1"
   partyserver: "^0.5.10"
   cross-fetch: "^4.0.0"
   # Kept in the C3 React Router template's Vite config, which alchemy neutralizes.
@@ -124,7 +124,7 @@ catalog:
   vike-react: "^0.6.35"
   "@vitejs/plugin-basic-ssl": "^2.3.0"
   debug: "^4.4.1"
-  prisma: "^8.0.0-rc.15"
+  prisma: "^8.0.1"
   # `@cloudflare/vite-plugin`'s prisma playground (Prisma 7 + D1 adapter).
   prisma7: "npm:prisma@7.10.1"
   # Prisma 7 brings pglite 0.4; drizzle-orm's pglite peer must match packages/drizzle's.
@@ -340,6 +340,9 @@ packageExtensions:
       "@babel/plugin-proposal-decorators": "7.29.7"
 
 overrides:
+  # Composer only references tsdown in its build script. Reuse the workspace
+  # release to avoid pulling in the deprecated Yuku toolchain via tsdown 0.22.
+  "@prisma/composer-prisma-cloud@0.47.0>tsdown": "catalog:"
   "@cloudflare/workers-types": 5.20261216.1
   workerd: 1.20261216.1
   effect: 4.2.2
@@ -515,6 +518,8 @@ permissions:
   drizzle-kit:
     skills: false
   prisma:
+    skills: false
+  tsdown:
     skills: false
   vike:
     skills: false

@@ -11,10 +11,8 @@ Choose one authoritative source: **Prisma Schema Language (PSL)** or
 **TypeScript**. Both use the same Effect-native Postgres runtime and
 [Alchemy migration resources](/sql/prisma/migrations).
 
-:::caution
-Contracts need Prisma ORM v8 release candidates and PostgreSQL 17+.
-The contract toolchain is different from earlier Prisma versions; expect
-breaking changes between release candidates. See [Postgres](/sql/prisma/postgres)
+:::note
+These examples use Prisma ORM 8.0.1 and PostgreSQL 17+. See [Postgres](/sql/prisma/postgres)
 for dependencies and the client API, or the [Cloudflare integration](/cloudflare/data/prisma)
 for a complete deployment example.
 :::
@@ -38,24 +36,35 @@ source contract; migration tooling still emits contract artifacts.
 Create `src/prisma/contract.psl`:
 
 ```prisma
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
-  id id.uuidv7Native()
+  id Uuid @id @onCreate(uuid(7))
   email String @unique
   name String
-  createdAt temporal.createdAtString()
+  createdAt TimestamptzString @default(now())
   posts Post[]
+
+  @@map("user")
 }
 
 model Post {
-  id id.uuidv7Native()
+  id Uuid @id @onCreate(uuid(7))
   title String
   authorId Uuid
   author User @relation(fields: [authorId], references: [id])
+
+  @@map("post")
 }
 ```
 
 `User` has many posts, and each `Post` belongs to a user through `authorId`.
-Prisma's built-in field presets provide the ID and creation-time defaults.
+Prisma generates UUIDv7 IDs on creation. PostgreSQL supplies the creation timestamp.
 
 ### Configure PSL generation
 
@@ -113,42 +122,39 @@ shared Effect runtime, rather than generating another ORM implementation.
 Create `src/prisma/contract.ts` with the equivalent native Prisma builders:
 
 ```typescript
-import { defineContract } from "@alchemy.run/prisma/ORM";
+import { defineContract, gen, now, postgres17, postgresDriver, type } from "@alchemy.run/prisma/ORM";
 
-export const contract = defineContract({}, ({ field, model, rel }) => ({
-  models: {
-    User: model("User", {
-      fields: {
-        id: field.id.uuidv7Native(),
-        email: field.text().unique(),
-        name: field.text(),
-        createdAt: field.temporal.createdAtString(),
-      },
-      relations: {
-        posts: rel.hasMany("Post", { by: "authorId" }),
-      },
-    }),
-    Post: model("Post", {
-      fields: {
-        id: field.id.uuidv7Native(),
-        title: field.text(),
-        authorId: field.uuidNative(),
-      },
-      relations: {
-        author: rel.belongsTo("User", { from: "authorId", to: "id" }),
-      },
-    }),
+export const contract = defineContract(
+  {
+    requiredCapabilities: [...postgres17, ...postgresDriver],
+    extensions: {},
   },
-}));
+  ({ field, model, rel }) => ({
+    models: {
+      User: model("User", {
+        fields: {
+          id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)),
+          email: field.column(type.String()).unique(),
+          name: field.column(type.String()),
+          createdAt: field.column(type.TimestamptzString()).default(now()),
+        },
+        relations: { posts: rel.hasMany("Post", { by: "authorId" }) },
+      }).sql({ table: "user" }),
+      Post: model("Post", {
+        fields: {
+          id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)),
+          title: field.column(type.String()),
+          authorId: field.column(type.Uuid()),
+        },
+        relations: { author: rel.belongsTo("User", { from: "authorId", to: "id" }) },
+      }).sql({ table: "post" }),
+    },
+  }),
+);
 ```
 
-Alchemy's `defineContract` export uses Prisma's original runtime function and
-builders. It adds compatibility types for metadata lost in Prisma rc.11's
-published declarations; it is not a separate model language. The adapter
-supports explicit storage names through `.sql({ table: "users" })` and
-`.column("created_at")`, but rejects global `snake_case` naming. Defaults on
-`field.namedType(...)` retain upstream inference limitations. The declaration
-gaps are tracked in [Prisma #30341](https://github.com/prisma/orm/issues/30341).
+Alchemy re-exports Prisma's native builders. Use `.sql({ table: "users" })`
+and `.column("created_at")` to map model and field names to existing tables and columns.
 
 :::note[Cloudflare Workers]
 Before importing the native contract builder, configure Arktype with

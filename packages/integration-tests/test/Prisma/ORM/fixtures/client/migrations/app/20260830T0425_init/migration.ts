@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node
-import { Migration, MigrationCLI, col, primaryKey } from "@internal/postgres/migration";
-import type { Contract as End } from "../../snapshots/b09d1a81a21c191e35c6d2e6bbb462154b005582529fa8120638576d8ee3cd1d/contract";
-import endContract from "../../snapshots/b09d1a81a21c191e35c6d2e6bbb462154b005582529fa8120638576d8ee3cd1d/contract.json" with { type: "json" };
+import { Migration, MigrationCLI, col, primaryKey } from "@prisma/orm-postgres/migration";
+import type { Contract as End } from "../../snapshots/77cc9c231a6b63a4d2d5ea53332cf17aa22ce7705ea015d3579cdd35feae27a7/contract";
+import endContract from "../../snapshots/77cc9c231a6b63a4d2d5ea53332cf17aa22ce7705ea015d3579cdd35feae27a7/contract.json" with { type: "json" };
 
 export default class M extends Migration<never, End> {
   override readonly endContractJson = endContract;
@@ -13,18 +13,9 @@ export default class M extends Migration<never, End> {
         schema: "public",
         table: "post",
         columns: [
-          col("authorId", "int4", {
-            notNull: true,
-            codecRef: { codecId: "pg/int4@1" },
-          }),
-          col("id", "SERIAL", {
-            notNull: true,
-            codecRef: { codecId: "pg/int4@1" },
-          }),
-          col("title", "text", {
-            notNull: true,
-            codecRef: { codecId: "pg/text@1" },
-          }),
+          col("authorId", "int4", { notNull: true, codecRef: { codecId: "pg/int4@1" } }),
+          col("id", "SERIAL", { notNull: true, codecRef: { codecId: "pg/int4@1" } }),
+          col("title", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),
         ],
         constraints: [primaryKey(["id"])],
       }),
@@ -32,14 +23,8 @@ export default class M extends Migration<never, End> {
         schema: "public",
         table: "user",
         columns: [
-          col("email", "text", {
-            notNull: true,
-            codecRef: { codecId: "pg/text@1" },
-          }),
-          col("id", "SERIAL", {
-            notNull: true,
-            codecRef: { codecId: "pg/int4@1" },
-          }),
+          col("email", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),
+          col("id", "SERIAL", { notNull: true, codecRef: { codecId: "pg/int4@1" } }),
           col("name", "text", { codecRef: { codecId: "pg/text@1" } }),
         ],
         constraints: [primaryKey(["id"])],

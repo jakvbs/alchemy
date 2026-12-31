@@ -42,7 +42,7 @@ without changing your workspace. When reconciliation is needed, it:
    current head, writing a new package under `migrations/app/`.
 
 `Prisma.Migrate` then observes the database's **contract marker** (a
-`prisma_contract.marker` row Prisma maintains) and applies only
+`prisma.signatures` row Prisma maintains) and applies only
 the pending part of the graph — a fresh database is bootstrapped from
 empty, an up-to-date one is a no-op, and re-running after a crash
 converges. A deploy can plan and apply a new package in the same run; it does
@@ -73,11 +73,9 @@ deploy only plans a new package when the graph does not cover the contract.
 
 ## Placeholders need your decision
 
-Some changes cannot be planned mechanically — making a column required
-needs a backfill for existing rows. Prisma renders those as
-`placeholder(...)` closures in the package's `migration.ts`, and
-alchemy **fails the deploy** rather than guessing (the SQL runs
-against your real database later in the same deploy):
+When a field becomes required or a new required column has no database
+default, Alchemy asks Prisma to generate explicit backfill placeholders.
+Deployment stops until you decide what to write into existing rows.
 
 1. Edit `migrations/app/<dir>/migration.ts` and replace each
    `placeholder(...)` with a typed query plan.
@@ -108,13 +106,13 @@ the source contract, operations, emitted artifacts, and snapshots together.
 
 The next deploy detects no drift when the committed graph covers the contract,
 and `Prisma.Migrate` applies it. Alternatively, keep application in your CLI
-workflow with `pnpm exec prisma db migrate --db "$DATABASE_URL"`. Add `--show`
+workflow with `pnpm exec prisma db migrate --db "$DATABASE_URL"`. Add `--dry-run`
 to preview the pending migration path before application.
 
 ## The contract marker
 
 Prisma records the applied contract hash in the database itself
-(`prisma_contract.marker`). `Prisma.Migrate`'s diff compares the
+(`prisma.signatures`). `Prisma.Migrate`'s diff compares the
 marker against the contract's hash, so databases changed out-of-band —
 a marker reset, a branch recreated from another parent — are detected
 and re-converged on the next deploy. The runtime client also verifies
@@ -130,15 +128,14 @@ resource itself follows that provider's lifecycle. Rolling back a schema is
 itself a migration: plan to an earlier contract with
 `prisma migration plan --to <ref>`.
 
-## Scope: Postgres 17+, RC caveats
+## Upgrading from a release candidate
 
-Prisma v8 currently ships one production-track target: **PostgreSQL
-17+** (`@prisma/orm-postgres`). There is no MySQL and no D1 in the v8
-line, so unlike [Drizzle](/sql/drizzle/migrations) there are no other
-dialects to choose between — for those databases, use Drizzle or the
-raw [Effect SQL clients](/sql/effect-sql/postgres). Alchemy pins the
-exact RC version in its catalog; expect the RC line to keep moving
-until 8.0.0 final.
+Prisma 8.0.1 requires versioned migration files and uses new storage hashes.
+The initial migrations in the examples target **fresh PostgreSQL 17+ databases**.
+If you have already applied an earlier migration, keep its history and upgrade
+your snapshots, migration graph and database signature together using the
+upgrade instructions for your starting version. Test the transition on a copy
+before deploying it to an existing database.
 
 ## Where next
 

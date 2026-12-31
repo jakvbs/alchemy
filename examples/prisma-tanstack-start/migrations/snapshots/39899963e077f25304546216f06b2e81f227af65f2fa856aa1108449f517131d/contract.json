@@ -4,24 +4,6 @@
     "regenerate": "To regenerate, run: prisma contract emit",
     "warning": "⚠️  GENERATED FILE - DO NOT EDIT"
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "lateral": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
   "domain": {
     "namespaces": {
       "public": {
@@ -30,7 +12,11 @@
             "fields": {
               "createdAt": {
                 "nullable": false,
-                "type": { "codecId": "pg/timestamptz-temporal@1", "kind": "scalar" }
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": { "precision": 3 }
+                }
               },
               "excerpt": {
                 "nullable": false,
@@ -64,7 +50,11 @@
             "fields": {
               "createdAt": {
                 "nullable": false,
-                "type": { "codecId": "pg/timestamptz-temporal@1", "kind": "scalar" }
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": { "precision": 3 }
+                }
               },
               "email": { "nullable": false, "type": { "codecId": "pg/text@1", "kind": "scalar" } },
               "id": { "nullable": false, "type": { "codecId": "pg/text@1", "kind": "scalar" } },
@@ -93,28 +83,53 @@
     }
   },
   "execution": {
-    "executionHash": "1ff963fbab83b7266b283d62c8b49c9850cb57c65ea29fe44077380cee559199",
+    "executionHash": "ed6a5a8560b602f084c92c884dfedec9789bfc13847b6e909abf7d207315b7ee",
     "mutations": {
       "defaults": [
         {
           "onCreate": { "id": "uuidv4", "kind": "generator" },
-          "ref": { "column": "id", "namespace": "public", "table": "post" }
+          "ref": { "entry": "post", "field": "id", "namespace": "public" }
         },
         {
           "onCreate": { "id": "uuidv4", "kind": "generator" },
-          "ref": { "column": "id", "namespace": "public", "table": "user" }
+          "ref": { "entry": "user", "field": "id", "namespace": "public" }
         }
       ]
     }
   },
   "extensions": {},
+  "formatVersion": 1,
   "meta": {},
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.fullJoin",
+    "db.indexNullsOrder",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.rightJoin",
+    "db.scalarList"
+  ],
   "roots": {
     "post": { "model": "Post", "namespace": "public" },
     "user": { "model": "User", "namespace": "public" }
   },
-  "schemaVersion": "1",
   "storage": {
     "namespaces": {
       "public": {
@@ -123,18 +138,20 @@
             "post": {
               "columns": {
                 "createdAt": {
-                  "codecId": "pg/timestamptz-temporal@1",
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
                   "default": { "expression": "now()", "kind": "function" },
-                  "nativeType": "timestamptz",
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": { "precision": 3 }
                 },
-                "excerpt": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false },
-                "id": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false },
-                "title": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false },
-                "userId": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false }
+                "excerpt": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
+                "id": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
+                "title": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
+                "userId": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
               "foreignKeys": [
                 {
+                  "index": { "name": "post_userId_idx_a489d58a" },
                   "source": { "columns": ["userId"], "namespaceId": "public", "tableName": "post" },
                   "target": { "columns": ["id"], "namespaceId": "public", "tableName": "user" }
                 }
@@ -153,14 +170,15 @@
             "user": {
               "columns": {
                 "createdAt": {
-                  "codecId": "pg/timestamptz-temporal@1",
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
                   "default": { "expression": "now()", "kind": "function" },
-                  "nativeType": "timestamptz",
-                  "nullable": false
+                  "nullable": false,
+                  "typeParams": { "precision": 3 }
                 },
-                "email": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false },
-                "id": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false },
-                "name": { "codecId": "pg/text@1", "nativeType": "text", "nullable": false }
+                "email": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
+                "id": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
+                "name": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
               "foreignKeys": [],
               "indexes": [],
@@ -173,7 +191,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f32b3c3cf6335c4b528aa6d8233d0d9ffa0a87cd175963c0b6665ccebcf99793"
+    "storageHash": "39899963e077f25304546216f06b2e81f227af65f2fa856aa1108449f517131d"
   },
   "target": "postgres",
   "targetFamily": "sql"

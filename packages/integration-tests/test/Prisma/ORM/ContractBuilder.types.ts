@@ -1,4 +1,13 @@
-import { defineContract, enumType, field, member, model } from "@alchemy.run/prisma/ORM";
+import {
+  postgres17,
+  postgresDriver,
+  type,
+  defineContract,
+  enumType,
+  field,
+  member,
+  model,
+} from "@alchemy.run/prisma/ORM";
 import type { PostgresDatabase } from "@alchemy.run/prisma/ORM/Postgres";
 import type { PostgresAggregateTypes } from "@alchemy.run/prisma/ORM/PostgresAggregateTypes";
 import type { ExtractTypeMapsFromContract } from "@prisma/orm-postgres/family-contract/types";
@@ -13,21 +22,28 @@ export type AggregateParity = Assert<
   Equal<Normalized<PostgresAggregateTypes>, Normalized<AggregateTypes>>
 >;
 
-const contract = defineContract({ namespaces: ["auth"] }, ({ field, model }) => ({
-  models: {
-    Account: model("Account", {
-      namespace: "auth",
-      fields: {
-        id: field.int().id().defaultSql("1").sql({ column: "account_id" }),
-        name: field.text(),
-        tags: field.text().many(),
-        nullableTags: field.text().many().optional(),
-        nickname: field.text().optional(),
-        mapped: field.text().column("mapped_name"),
-      },
-    }).sql({ table: "account" }),
+const contract = defineContract(
+  {
+    extensions: {},
+    requiredCapabilities: [...postgres17, ...postgresDriver],
+    namespaces: ["auth"],
   },
-}));
+  ({ field, model }) => ({
+    models: {
+      Account: model("Account", {
+        namespace: "auth",
+        fields: {
+          id: field.column(type.Int()).id().default(1).sql({ column: "account_id" }),
+          name: field.column(type.String()),
+          tags: field.column(type.String()).many(),
+          nullableTags: field.column(type.String()).many().optional(),
+          nickname: field.column(type.String()).optional(),
+          mapped: field.column(type.String()).column("mapped_name"),
+        },
+      }).sql({ table: "account" }),
+    },
+  }),
+);
 type Maps = ExtractTypeMapsFromContract<typeof contract>;
 export type Fields = Assert<
   Equal<
@@ -46,29 +62,29 @@ export type MappedColumn = Assert<
   Equal<Maps["storageColumnTypes"]["auth"]["account"]["mapped_name"], string>
 >;
 export type ScalarColumn = Assert<
-  Equal<
-    "many" extends keyof typeof contract.storage.namespaces.auth.entries.table.account.columns.name
-      ? true
-      : false,
-    false
-  >
+  Equal<typeof contract.storage.namespaces.auth.entries.table.account.columns.name.many, false>
 >;
 export type ListColumn = Assert<
-  Equal<typeof contract.storage.namespaces.auth.entries.table.account.columns.tags.many, true>
+  Equal<
+    typeof contract.storage.namespaces.auth.entries.table.account.columns.tags.many.elementNullable,
+    false
+  >
 >;
 
 const Status = enumType(
   "Status",
-  { codecId: "pg/text@1", nativeType: "text" },
+  type.String(),
   member("Active", "active"),
   member("Inactive", "inactive"),
 );
 const direct = defineContract({
+  extensions: {},
+  requiredCapabilities: [...postgres17, ...postgresDriver],
   models: {
     Record: model("Record", {
       fields: {
-        id: field.column({ codecId: "pg/int4@1", nativeType: "int4" }).id(),
-        values: field.column({ codecId: "pg/jsonb@1", nativeType: "jsonb" }),
+        id: field.column(type.Int()).id(),
+        values: field.column(type.Jsonb()),
         status: field.namedType(Status),
       },
     }),
@@ -89,8 +105,15 @@ export type EnumOutput = Assert<
 field.namedType(Status).default("missing");
 
 export function contractTypes(db: PostgresDatabase<typeof contract>): void {
-  // @ts-expect-error global naming is rejected until its erased scaffold metadata can be retained
-  defineContract({ naming: { tables: "snake_case" } }, () => ({ models: {} }));
+  defineContract(
+    {
+      extensions: {},
+      requiredCapabilities: [...postgres17, ...postgresDriver],
+      // @ts-expect-error invalid naming conventions are rejected
+      naming: { tables: "invalid" },
+    },
+    () => ({ models: {} }),
+  );
   db.orm.auth.Account.create({ name: "A", tags: [], mapped: "M" });
   // @ts-expect-error required fields remain required even when another field has a default
   db.orm.auth.Account.create({ tags: [], mapped: "M" });

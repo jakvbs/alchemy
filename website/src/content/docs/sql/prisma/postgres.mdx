@@ -5,18 +5,16 @@ description: Connect Prisma ORM v8 to Postgres and run Effect-native queries, st
 
 import PackageManagers from "../../../../components/PackageManagers.astro";
 
-export const deps = `@alchemy.run/prisma @prisma/orm-postgres@8.0.0-rc.11`;
-export const devDeps = `prisma@8.0.0-rc.15`;
+export const deps = `@alchemy.run/prisma @prisma/orm-postgres@8.0.1 @prisma/orm-family-sql@8.0.1`;
+export const devDeps = `prisma@8.0.1`;
 
 Prisma ORM v8 uses a contract to type queries and plan migrations. The same
 Effect-native client works with a connection from configuration or a runtime
 binding; choose a database in [SQL databases](/sql/databases).
 
-:::caution
-This integration targets **PostgreSQL 17+ only** — no MySQL or D1. Prisma v8
-is a contract-first rewrite, not the earlier Prisma Client API. Use the ORM
-and CLI release candidates pinned by your Alchemy release; expect breaking
-changes between RC versions.
+:::note
+Alchemy's Prisma ORM integration targets PostgreSQL 17+. Keep the CLI and
+ORM packages on the same release. The examples below use version 8.0.1.
 :::
 
 Install `@alchemy.run/prisma` with Prisma ORM and its CLI, which are optional Alchemy peers:
@@ -120,11 +118,11 @@ const outcome = yield* db.orm.public.User.create({ email, name }).pipe(
 ## Query polymorphic models
 
 For PSL contracts declaring `@@discriminator` and `@@base`, narrow the base
-collection with `variant()`. Both single-table and multi-table variants use
-the same Effect terminals:
+collection by its discriminator value. For example, `@@base(Task, "bug")`
+selects the Bug model with `variant("bug")`. Add an explicit filter before a write.
 
 ```typescript
-const bugs = yield* db.orm.public.Task.variant("Bug")
+const bugs = yield* db.orm.public.Task.variant("bug")
   .where((bug) => bug.severity.eq("critical"))
   .include("assignee")
   .all();

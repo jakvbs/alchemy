@@ -1,13 +1,9 @@
+import type { SqlExecutionPlan, SqlQueryPlan } from "@prisma/orm-family-sql/relational-core/plan";
 import type { Contract } from "@prisma/orm-postgres/contract/types";
 // The Prisma runtime peers are loaded on first use. This module is not
 // re-exported from `@alchemy.run/prisma`; import `@alchemy.run/prisma/ORM/Postgres`.
 import type { SqlStorage } from "@prisma/orm-postgres/family-contract/types";
-import type {
-  Runtime,
-  RuntimeConnection,
-  RuntimeTransaction,
-} from "@prisma/orm-postgres/family-runtime";
-import type { SqlExecutionPlan, SqlQueryPlan } from "@prisma/orm-postgres/relational-core/plan";
+import type { RuntimeConnection, RuntimeTransaction } from "@prisma/orm-postgres/family-runtime";
 import type { PostgresClient, PostgresOptionsBase } from "@prisma/orm-postgres/runtime";
 import type { PostgresStaticContext } from "@prisma/orm-postgres/static";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
@@ -124,10 +120,8 @@ export interface PostgresDatabase<C extends AnyPostgresContract, E = never, R = 
  *
  * Model types infer directly from the native TypeScript contract, together
  * with the connection source's error and requirement channels. No generated
- * application imports are required. For Prisma rc.11, author contracts with
- * `defineContract` from `@alchemy.run/prisma/ORM` to retain metadata
- * lost by the upstream declarations. It uses Prisma's native runtime builders.
- *
+ * application imports are required. Author contracts with the native `defineContract`
+ * exported by `@alchemy.run/prisma/ORM`.
  *
  * ```typescript
  * import * as PrismaPostgres from "@alchemy.run/prisma/ORM/Postgres";
@@ -213,29 +207,27 @@ export const Postgres = <C extends AnyPostgresContract, E = never, R = never>(
 ): Effect.Effect<PostgresDatabase<C, E, R>> =>
   Effect.gen(function* () {
     const { contract, contractJson, ...options } = config;
-    const [{ default: postgres }, { default: postgresStatic }, { orm }] = yield* Effect.promise(
-      () =>
+    const [{ default: postgres }, { default: postgresStatic, contractFromJson }, { orm }] =
+      yield* Effect.promise(() =>
         Promise.all([
           import("@prisma/orm-postgres/runtime"),
           import("@prisma/orm-postgres/static"),
           import("@prisma/orm-postgres/orm-client"),
         ]),
-    );
+      );
 
     // Pure static context: the typed sql/raw builders and the codec
     // machinery, with no driver and no connection behind them.
+    const resolved = contract ?? contractFromJson<C>(contractJson);
     const statics = postgresStatic<C>({
-      contractJson: contract ?? contractJson,
+      contract: resolved,
       ...(options.extensions === undefined ? {} : { extensions: options.extensions }),
     });
 
     const client = yield* makeExecutionMemo(
       Effect.gen(function* () {
         const url = Redacted.value(yield* connectionString);
-        const instance =
-          contract === undefined
-            ? postgres<C>({ contractJson, url, ...options })
-            : postgres({ contract, url, ...options });
+        const instance = postgres<C>({ contract: resolved, url, ...options });
         yield* Effect.addFinalizer(() =>
           Effect.tryPromise(() => instance.close()).pipe(Effect.ignore),
         );
@@ -261,14 +253,14 @@ export const Postgres = <C extends AnyPostgresContract, E = never, R = never>(
         Stream.unwrap,
       );
 
-    const makeTransactionScope = (txn: RuntimeTransaction, runtime: Runtime) => {
+    const makeTransactionScope = (txn: RuntimeTransaction, client: PostgresClient<C>) => {
       const txOrm = orm<C>({
         runtime: txn,
         context: statics.context,
       });
       const tx: PostgresTransaction<C> = {
         orm: makeOrmProxy<C, never, never>(Effect.succeed(txOrm)),
-        prepare: makePrepare(Effect.succeed(runtime), statics.sql, Effect.succeed(txn)),
+        prepare: makePrepare(Effect.succeed(client), statics.sql, Effect.succeed(txn)),
         execute: <Row>(plan: Plan<Row>) =>
           Effect.tryPromise({
             try: (signal) => txn.query(plan, { signal }).toArray(),
@@ -298,7 +290,7 @@ export const Postgres = <C extends AnyPostgresContract, E = never, R = never>(
             catch: wrapPrismaError,
           }),
           (scope) =>
-            f(makeTransactionScope(scope.txn, c.runtime())).pipe(
+            f(makeTransactionScope(scope.txn, c)).pipe(
               Effect.flatMap((value) =>
                 Effect.tryPromise({
                   try: async () => {
@@ -337,10 +329,7 @@ export const Postgres = <C extends AnyPostgresContract, E = never, R = never>(
       orm: makeOrmProxy<C, ClientError | E, R>(client.pipe(Effect.map((c) => c.orm))),
       sql: statics.sql,
       raw: statics.raw,
-      prepare: makePrepare(
-        Effect.map(client, (c) => c.runtime()),
-        statics.sql,
-      ),
+      prepare: makePrepare(client, statics.sql),
       execute,
       stream,
       transaction,

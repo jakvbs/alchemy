@@ -33,7 +33,11 @@
       {
         "description": "ensure table \"widget\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": ["\"public\".\"widget\""]
+        "params": ["\"public\".\"widget\""],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"widget\""
+        }
       }
     ],
     "execute": [
@@ -46,8 +50,12 @@
     "postcheck": [
       {
         "description": "verify table \"widget\" exists",
-        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
-        "params": ["\"public\".\"widget\""]
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": ["\"public\".\"widget\"", "r", "p"],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"widget\""
+        }
       }
     ]
   }

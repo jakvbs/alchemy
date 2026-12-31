@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node
-import { Migration, MigrationCLI, col, fn, primaryKey } from "@prisma/orm-postgres/migration";
-import type { Contract as End } from "../../snapshots/f32b3c3cf6335c4b528aa6d8233d0d9ffa0a87cd175963c0b6665ccebcf99793/contract";
-import endContract from "../../snapshots/f32b3c3cf6335c4b528aa6d8233d0d9ffa0a87cd175963c0b6665ccebcf99793/contract.json" with { type: "json" };
+import { Migration, MigrationCLI, col, fn, primaryKey, sql } from "@prisma/orm-postgres/migration";
+import type { Contract as End } from "../../snapshots/39899963e077f25304546216f06b2e81f227af65f2fa856aa1108449f517131d/contract";
+import endContract from "../../snapshots/39899963e077f25304546216f06b2e81f227af65f2fa856aa1108449f517131d/contract.json" with { type: "json" };
 
 export default class M extends Migration<never, End> {
   override readonly endContractJson = endContract;
@@ -13,10 +13,10 @@ export default class M extends Migration<never, End> {
         schema: "public",
         table: "post",
         columns: [
-          col("createdAt", "timestamptz", {
+          col("createdAt", "timestamptz(3)", {
             notNull: true,
-            default: fn("now()"),
-            codecRef: { codecId: "pg/timestamptz-temporal@1" },
+            default: fn(sql`now()`),
+            codecRef: { codecId: "pg/timestamptz-date@1", typeParams: { precision: 3 } },
           }),
           col("excerpt", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),
           col("id", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),
@@ -29,10 +29,10 @@ export default class M extends Migration<never, End> {
         schema: "public",
         table: "user",
         columns: [
-          col("createdAt", "timestamptz", {
+          col("createdAt", "timestamptz(3)", {
             notNull: true,
-            default: fn("now()"),
-            codecRef: { codecId: "pg/timestamptz-temporal@1" },
+            default: fn(sql`now()`),
+            codecRef: { codecId: "pg/timestamptz-date@1", typeParams: { precision: 3 } },
           }),
           col("email", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),
           col("id", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),

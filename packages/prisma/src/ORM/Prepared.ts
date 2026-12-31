@@ -1,3 +1,5 @@
+import type { CodecTypesBase } from "@prisma/orm-family-sql/relational-core/expression";
+import type { SqlQueryPlan } from "@prisma/orm-family-sql/relational-core/plan";
 import type { Contract } from "@prisma/orm-postgres/contract/types";
 import type { ExtractCodecTypes, SqlStorage } from "@prisma/orm-postgres/family-contract/types";
 import type {
@@ -7,11 +9,9 @@ import type {
   PreparedExecution,
   PreparedFor,
   PreparedStatement,
-  Runtime,
   RuntimeQueryable,
 } from "@prisma/orm-postgres/family-runtime";
-import type { CodecTypesBase } from "@prisma/orm-postgres/relational-core/expression";
-import type { SqlQueryPlan } from "@prisma/orm-postgres/relational-core/plan";
+import type { PostgresClient } from "@prisma/orm-postgres/runtime";
 import type { PostgresStaticContext } from "@prisma/orm-postgres/static";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
@@ -58,18 +58,19 @@ export interface Prepare<C extends Contract<SqlStorage>, E = never, R = never> {
 
 export const makePrepare =
   <C extends Contract<SqlStorage>, E, R>(
-    runtime: Effect.Effect<Runtime, E, R>,
+    client: Effect.Effect<PostgresClient<C>, E, R>,
     sql: PostgresStaticContext<C>["sql"],
-    queryTarget: Effect.Effect<RuntimeQueryable, E, R> = runtime,
+    queryTarget: Effect.Effect<RuntimeQueryable, E, R> = Effect.map(client, (c) => c.runtime()),
   ): Prepare<C, E, R> =>
   <D extends Declaration<CT>, Row, CT extends CodecTypesBase = ExtractCodecTypes<C>>(
     declaration: D,
     build: (sql: PostgresStaticContext<C>["sql"], params: BindSiteParams<D>) => SqlQueryPlan<Row>,
   ) =>
     Effect.gen(function* () {
-      const target = yield* runtime;
+      const target = yield* client;
       const statement = yield* Effect.tryPromise({
-        try: () => target.prepare<D, Row, CT>(declaration, (params) => build(sql, params)),
+        try: () =>
+          target.prepare<D, SqlQueryPlan<Row>, CT>(declaration, (params) => build(sql, params)),
         catch: wrapPrismaError,
       });
       type Params = ParamsFromDeclaration<D, CT>;

@@ -114,6 +114,7 @@
   "devDependencies": {
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@prisma/orm-family-sql": "catalog:",
     "@prisma/orm-postgres": "catalog:",
     "@types/bun": "catalog:",
     "@types/ws": "catalog:",
@@ -127,6 +128,7 @@
   "peerDependencies": {
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@prisma/orm-family-sql": "catalog:",
     "@prisma/orm-postgres": "catalog:",
     "@vercel/nft": "catalog:",
     "alchemy": "workspace:*",
@@ -139,6 +141,9 @@
       "optional": true
     },
     "@effect/platform-node": {
+      "optional": true
+    },
+    "@prisma/orm-family-sql": {
       "optional": true
     },
     "@prisma/orm-postgres": {

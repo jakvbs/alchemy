@@ -1,4 +1,4 @@
-import { rewriteEmittedTypes, runPrismaCli } from "@alchemy.run/prisma/ORM/internal";
+import { previewMarker, rewriteEmittedTypes, runPrismaCli } from "@alchemy.run/prisma/ORM/internal";
 import { expect, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
@@ -17,6 +17,21 @@ const writeDts = (contents: string) =>
     yield* fs.writeFileString(dtsPath, contents);
     return dtsPath;
   });
+
+describe("previewMarker", (it) => {
+  it.effect(
+    "distinguishes no app graph from a migration that starts at an empty database",
+    () =>
+      Effect.sync(() => {
+        expect(previewMarker({}, "last")).toBe("last");
+        expect(previewMarker({ pathDecision: { to: "target" } }, "last")).toBeUndefined();
+        expect(previewMarker({ pathDecision: { from: "live", to: "target" } }, "last")).toBe(
+          "live",
+        );
+      }),
+    { tags: ["unit", "provider:prisma", "provider:prisma:orm", "local"] },
+  );
+});
 
 describe("runPrismaCli", (it) => {
   it.effect(

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node
-import { Migration, MigrationCLI, col, primaryKey } from "@internal/postgres/migration";
-import type { Contract as End } from "../../snapshots/03524e20386e10a155733715778d8ff1bb8d54ad14d4d11110c0a4de5e4864d6/contract";
-import endContract from "../../snapshots/03524e20386e10a155733715778d8ff1bb8d54ad14d4d11110c0a4de5e4864d6/contract.json" with { type: "json" };
+import { Migration, MigrationCLI, col, primaryKey } from "@prisma/orm-postgres/migration";
+import type { Contract as End } from "../../snapshots/0a7ac8c16e32ce8fb6123d793fc08e9198e1894b20cf8e0e3025de498492eedc/contract";
+import endContract from "../../snapshots/0a7ac8c16e32ce8fb6123d793fc08e9198e1894b20cf8e0e3025de498492eedc/contract.json" with { type: "json" };
 
 export default class M extends Migration<never, End> {
   override readonly endContractJson = endContract;
@@ -13,14 +13,8 @@ export default class M extends Migration<never, End> {
         schema: "public",
         table: "widget",
         columns: [
-          col("id", "SERIAL", {
-            notNull: true,
-            codecRef: { codecId: "pg/int4@1" },
-          }),
-          col("name", "text", {
-            notNull: true,
-            codecRef: { codecId: "pg/text@1" },
-          }),
+          col("id", "SERIAL", { notNull: true, codecRef: { codecId: "pg/int4@1" } }),
+          col("name", "text", { notNull: true, codecRef: { codecId: "pg/text@1" } }),
         ],
         constraints: [primaryKey(["id"])],
       }),

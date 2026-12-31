@@ -1,4 +1,13 @@
-import { defineContract, enumType, field, member, model } from "@alchemy.run/prisma/ORM";
+import {
+  postgres17,
+  postgresDriver,
+  type,
+  defineContract,
+  enumType,
+  field,
+  member,
+  model,
+} from "@alchemy.run/prisma/ORM";
 import { emitSchemas, makeSchemas, SchemaError } from "@alchemy.run/prisma/ORM/Schema";
 import { expect, it } from "@alchemy.run/test";
 import * as Effect from "effect/Effect";
@@ -31,20 +40,23 @@ it.effect(
   "maps lists and namespaces without including navigation relations",
   () =>
     Effect.sync(() => {
-      const contract = defineContract({ namespaces: ["auth"] }, ({ field, model }) => ({
-        models: {
-          Account: model("Account", {
-            namespace: "auth",
-            fields: {
-              id: field.int().id(),
-              tags: field.text().many(),
-              name: field.text().optional(),
-            },
-          }),
-        },
-      }));
+      const contract = defineContract(
+        { requiredCapabilities: [...postgres17, ...postgresDriver], namespaces: ["auth"] },
+        ({ field, model }) => ({
+          models: {
+            Account: model("Account", {
+              namespace: "auth",
+              fields: {
+                id: field.column(type.Int()).id(),
+                tags: field.column(type.String()).many({ elementsNullable: true }),
+                name: field.column(type.String()).optional(),
+              },
+            }),
+          },
+        }),
+      );
       const schemas = makeSchemas(contract);
-      expect(Schema.is(schemas.auth.Account)({ id: 1, tags: ["a"], name: null })).toBe(true);
+      expect(Schema.is(schemas.auth.Account)({ id: 1, tags: ["a", null], name: null })).toBe(true);
       expect(Schema.is(schemas.auth.Account)({ id: 1, tags: [1], name: null })).toBe(false);
       expect(emitSchemas(contract)).not.toContain("Postgres");
       expect(emitSchemas(contract)).not.toContain("@prisma");
@@ -58,21 +70,22 @@ it.effect(
     Effect.sync(() => {
       const Status = enumType(
         "Status",
-        { codecId: "pg/text@1", nativeType: "text" },
+        type.String(),
         member("Active", "active"),
         member("Inactive", "inactive"),
       );
       const contract = defineContract({
+        requiredCapabilities: [...postgres17, ...postgresDriver],
         enums: { Status },
         models: {
           Value: model("Value", {
             fields: {
-              id: field.column({ codecId: "pg/int8@1", nativeType: "int8" }).id(),
-              decimal: field.column({ codecId: "pg/numeric@1", nativeType: "numeric" }),
-              bytes: field.column({ codecId: "pg/bytea@1", nativeType: "bytea" }),
-              uuid: field.column({ codecId: "pg/uuid@1", nativeType: "uuid" }),
-              date: field.column({ codecId: "pg/date-string@1", nativeType: "date" }),
-              json: field.column({ codecId: "pg/jsonb@1", nativeType: "jsonb" }),
+              id: field.column(type.Int8BigInt()).id(),
+              decimal: field.column(type.NumericString()),
+              bytes: field.column(type.Bytea()),
+              uuid: field.column(type.Uuid()),
+              date: field.column(type.DateString()),
+              json: field.column(type.Jsonb()),
               status: field.namedType(Status),
             },
           }),

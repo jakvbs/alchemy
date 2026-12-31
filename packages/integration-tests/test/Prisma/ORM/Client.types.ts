@@ -1,6 +1,7 @@
-import type { ClientError, PostgresDatabase } from "@alchemy.run/prisma/ORM/Postgres";
+import type { ClientError, PostgresDatabase, WhereFilter } from "@alchemy.run/prisma/ORM/Postgres";
 import type { MetaBuilder } from "@prisma/orm-postgres/components/runtime";
 import { and } from "@prisma/orm-postgres/orm-client";
+import type { AnyExpression } from "@prisma/orm-postgres/relational-core/ast";
 import * as Effect from "effect/Effect";
 import type * as Stream from "effect/Stream";
 import type { contract } from "./fixtures/client/contract.ts";
@@ -34,8 +35,87 @@ export function clientTypes(db: PostgresDatabase<Contract>) {
   db.orm.public.User.distinct("missing");
   // @ts-expect-error writes require a filter
   db.orm.public.User.update({ name: "unsafe" });
+  // @ts-expect-error bulk writes require a filter
+  db.orm.public.User.updateAll({ name: "unsafe" });
+  // @ts-expect-error counting affected rows also requires a filter
+  db.orm.public.User.updateAndCount({ name: "unsafe" });
   // @ts-expect-error deletes require a filter
   db.orm.public.User.deleteAll();
+
+  type User = { id: number; email: string; name: string | null };
+  const maybeId = undefined as number | undefined;
+  const firstByFilter: Effect.Effect<User | null, ClientError> = db.orm.public.User.first({
+    id: 1,
+  });
+  const firstByCallback: Effect.Effect<User | null, ClientError> = db.orm.public.User.first(
+    (user) => user.id.eq(1),
+  );
+  const firstWithMeta: Effect.Effect<{ id: number } | null, ClientError> =
+    db.orm.public.User.select("id").first({ id: 1, name: null }, (meta) => {
+      const read: MetaBuilder<"read"> = meta;
+    });
+  const firstByCallbackWithMeta: Effect.Effect<User | null, ClientError> = db.orm.public.User.first(
+    (user, { fns }) => user.id.eq(1),
+    (meta) => {
+      const read: MetaBuilder<"read"> = meta;
+    },
+  );
+  const firstUnfiltered: Effect.Effect<User | null, ClientError> = db.orm.public.User.first();
+  db.orm.public.User.first(undefined, (meta) => {
+    const read: MetaBuilder<"read"> = meta;
+  });
+  // @ts-expect-error an undefined value is not a condition
+  db.orm.public.User.first({ id: undefined });
+  // @ts-expect-error metadata does not relax the filter
+  db.orm.public.User.first({ id: undefined }, () => {});
+  // @ts-expect-error a value that may be undefined must be checked first
+  db.orm.public.User.first({ id: maybeId });
+  // @ts-expect-error metadata does not relax a possibly undefined value
+  db.orm.public.User.first({ id: maybeId }, () => {});
+  // @ts-expect-error filter values keep their field type
+  db.orm.public.User.first({ id: "1" });
+  // @ts-expect-error filter fields must exist on the model
+  db.orm.public.User.first({ missing: 1 });
+  // @ts-expect-error a callback must return a condition
+  db.orm.public.User.first(() => "id");
+  // @ts-expect-error a lone undefined filter is not a first() call
+  db.orm.public.User.first(undefined);
+
+  const deleted: Effect.Effect<User[], ClientError> = db.orm.public.User.where({ id: 1 })
+    .where({ name: null })
+    .where((user) => user.email.eq("alice@example.com"))
+    .deleteAll();
+  // @ts-expect-error an undefined value cannot authorize a delete
+  db.orm.public.User.where({ id: undefined }).deleteAll();
+  // @ts-expect-error a value that may be undefined cannot authorize a delete
+  db.orm.public.User.where({ id: maybeId }).deleteAll();
+  // @ts-expect-error one valid field does not excuse an undefined one
+  db.orm.public.User.where({ email: "alice@example.com", id: maybeId }).deleteAll();
+  const either = { id: 1 } as { id: number } | { email: string | undefined };
+  // @ts-expect-error every member of a union of filters is checked
+  db.orm.public.User.where(either);
+  // @ts-expect-error every member of a union of filters is checked
+  db.orm.public.User.first(either);
+  const filters = [{ id: 1 }, undefined];
+  // @ts-expect-error a list of filters cannot authorize a write
+  db.orm.public.User.where(filters).deleteAll();
+  // @ts-expect-error first takes a single filter, not an array
+  db.orm.public.User.first(filters);
+  // @ts-expect-error adding metadata cannot turn a tuple into a filter
+  db.orm.public.User.first([{ id: 1 }, undefined] as const, () => {});
+  if (maybeId !== undefined) db.orm.public.User.where({ id: maybeId }).deleteAll();
+  // @ts-expect-error filter values keep their field type
+  db.orm.public.User.where({ id: "1" });
+  // @ts-expect-error filter fields must exist on the model
+  db.orm.public.User.where({ missing: 1 });
+  // @ts-expect-error a callback must return a condition
+  db.orm.public.User.where(() => "id");
+  // @ts-expect-error a filter is an object, a callback or an expression
+  db.orm.public.User.where("id");
+  // @ts-expect-error a filter is required
+  db.orm.public.User.where(undefined);
+  const reusable = (filter: WhereFilter<Contract, "User", "public">, expression: AnyExpression) =>
+    db.orm.public.User.where(filter).where(expression).all();
 
   const posts: Effect.Effect<
     Array<{ id: number; posts: { title: string }[] }>,
@@ -145,6 +225,13 @@ export function clientTypes(db: PostgresDatabase<Contract>) {
     cursor,
     distinct,
     distinctOn,
+    firstByFilter,
+    firstByCallback,
+    firstWithMeta,
+    firstByCallbackWithMeta,
+    firstUnfiltered,
+    deleted,
+    reusable,
     posts,
     counts,
     combined,

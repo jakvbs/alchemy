@@ -10,9 +10,8 @@ import type { Providers } from "../Providers.ts";
 import {
   isTransientDbError,
   type MigrateResult,
-  type MigrateShowResult,
-  readMigrationPackages,
-  resolveGraphHead,
+  type MigratePreview,
+  previewMarker,
   runPrismaCli,
 } from "./internal.ts";
 
@@ -73,7 +72,7 @@ export type Migrate = Resource<
  * `prisma db migrate --db $DATABASE_URL` by hand.
  *
  * The apply is idempotent: Prisma records the applied contract in the
- * database's `prisma_contract.marker` table and only walks the pending part
+ * database's `prisma.signatures` table and only walks the pending part
  * of the migration graph, so re-deploys are no-ops and a database
  * provisioned in the same deploy is bootstrapped from empty. Fresh databases
  * that are still coming up are retried briefly (bounded) before failing.
@@ -148,15 +147,12 @@ export const MigrateProvider = () =>
         }),
         read: Effect.fn(function* ({ olds, output }) {
           if (!output || !olds) return output;
-          // `db migrate --show` is a read-only preview of the pending path
-          // from the database's current marker. An empty path means the marker is
-          // at the on-disk graph head; otherwise the first pending package's
-          // `from` IS the marker ("empty" = database was never initialized).
-          const show = yield* runPrismaCli<MigrateShowResult>(
+          // A dry run observes the source of the migration path without applying it.
+          const show = yield* runPrismaCli<MigratePreview>(
             [
               "db",
               "migrate",
-              "--show",
+              "--dry-run",
               "--db",
               // State written before `url` became `Redacted` holds a plain string.
               reveal(olds.url),
@@ -170,17 +166,8 @@ export const MigrateProvider = () =>
             Effect.catchTag("Prisma.CliError", () => Effect.undefined),
           );
           if (show === undefined) return output;
-          const pending = show.migrations;
-          if (pending.length === 0) {
-            const packages = yield* readMigrationPackages(
-              path.resolve(process.cwd(), olds.contract.migrationsDir),
-            );
-            const head = resolveGraphHead(packages);
-            return { markerHash: head?.to ?? output.markerHash };
-          }
-          const marker = pending[0]?.from;
-          if (marker === undefined || marker === "empty") return undefined;
-          return { markerHash: marker };
+          const marker = previewMarker(show, output.markerHash);
+          return marker === undefined ? undefined : { markerHash: marker };
         }),
         reconcile: Effect.fn(function* ({ news, session }) {
           yield* session.note(
@@ -207,11 +194,11 @@ export const MigrateProvider = () =>
             }),
           );
           yield* session.note(
-            result.migrationsApplied > 0
-              ? `Applied ${result.migrationsApplied} migration(s) → ${result.markerHash.slice(0, 8)}`
+            result.migrations.length > 0
+              ? `Applied ${result.migrations.length} migration(s) → ${result.signature.storageHash.slice(0, 8)}`
               : "Database already up to date",
           );
-          return { markerHash: result.markerHash };
+          return { markerHash: result.signature.storageHash };
         }),
         delete: Effect.fn(function* () {
           // Never drop tables or unwind migrations on teardown — the

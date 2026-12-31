@@ -1,20 +1,30 @@
-import { defineContract } from "@alchemy.run/prisma/ORM";
+import {
+  postgres17,
+  postgresDriver,
+  type,
+  autoincrement,
+  defineContract,
+} from "@alchemy.run/prisma/ORM";
 
 export const contract = defineContract(
-  { extensions: {}, foreignKeyDefaults: { constraint: true, index: true } },
+  {
+    requiredCapabilities: [...postgres17, ...postgresDriver],
+    extensions: {},
+    foreignKeyDefaults: { constraint: true, index: true },
+  },
   ({ field, model, rel }) => {
     const User = model("User", {
       fields: {
-        id: field.int().id().default({ kind: "function", expression: "autoincrement()" }),
-        email: field.text().unique(),
-        name: field.text().optional(),
+        id: field.column(type.Int()).id().default(autoincrement()),
+        email: field.column(type.String()).unique(),
+        name: field.column(type.String()).optional(),
       },
     }).sql({ table: "user" });
     const Post = model("Post", {
       fields: {
-        id: field.int().id().default({ kind: "function", expression: "autoincrement()" }),
-        title: field.text(),
-        authorId: field.int(),
+        id: field.column(type.Int()).id().default(autoincrement()),
+        title: field.column(type.String()),
+        authorId: field.column(type.Int()),
       },
       relations: {
         author: rel.belongsTo(User, { from: "authorId", to: "id" }).sql({

@@ -117,12 +117,12 @@ test.provider(
           const assignee = yield* db.orm.public.Assignee.create({
             name: "Sam",
           });
-          const bug = yield* db.orm.public.Task.variant("Bug").create({
+          const bug = yield* db.orm.public.Task.variant("bug").create({
             title: "Crash",
             severity: "critical",
             assigneeId: assignee.id,
           });
-          const feature = yield* db.orm.public.Task.variant("Feature").create({
+          const feature = yield* db.orm.public.Task.variant("feature").create({
             title: "Search",
             priority: 3,
           });
@@ -130,14 +130,14 @@ test.provider(
           expect(feature).toMatchObject({ type: "feature", priority: 3 });
           const all = yield* db.orm.public.Task.orderBy((task) => task.id.asc()).all();
           expect(all.map((task) => task.type)).toEqual(["bug", "feature"]);
-          const narrowed = yield* db.orm.public.Task.variant("Feature")
+          const narrowed = yield* db.orm.public.Task.variant("feature")
             .where((task) => task.priority.gte(3))
             .orderBy((task) => task.priority.desc())
             .first();
           expect(narrowed).toMatchObject({ id: feature.id, priority: 3 });
-          const included = yield* db.orm.public.Task.variant("Bug").include("assignee").first();
+          const included = yield* db.orm.public.Task.variant("bug").include("assignee").first();
           expect(included?.assignee).toEqual(assignee);
-          const selected = yield* db.orm.public.Task.variant("Bug")
+          const selected = yield* db.orm.public.Task.variant("bug")
             .include("assignee", (person) => person.select("name"))
             .select("id", "title")
             .first();
@@ -149,7 +149,7 @@ test.provider(
           const rolledBack = yield* db
             .transaction((tx) =>
               Effect.gen(function* () {
-                yield* tx.orm.public.Task.variant("Feature").create({
+                yield* tx.orm.public.Task.variant("feature").create({
                   title: "Undo",
                   priority: 5,
                 });
@@ -158,9 +158,13 @@ test.provider(
             )
             .pipe(Effect.result);
           expect(Result.isFailure(rolledBack)).toBe(true);
-          expect(yield* db.orm.public.Task.variant("Feature").all()).toHaveLength(1);
-          expect(yield* db.orm.public.Task.variant("Feature").deleteAndCount()).toBe(1);
-          expect(yield* db.orm.public.Task.variant("Bug").deleteAndCount()).toBe(1);
+          expect(yield* db.orm.public.Task.variant("feature").all()).toHaveLength(1);
+          expect(
+            yield* db.orm.public.Task.variant("feature").where({ id: feature.id }).deleteAndCount(),
+          ).toBe(1);
+          expect(
+            yield* db.orm.public.Task.variant("bug").where({ id: bug.id }).deleteAndCount(),
+          ).toBe(1);
           expect(yield* db.orm.public.Task.all()).toEqual([]);
         }),
       );
@@ -222,6 +226,10 @@ test.provider(
           });
           expect(alice.id).toBeGreaterThan(0);
           expect(alice.name).toEqual("Alice");
+          expect(yield* db.orm.public.User.first({ id: alice.id })).toEqual(alice);
+          expect(
+            yield* db.orm.public.User.first((u) => u.email.eq("missing@example.com")),
+          ).toBeNull();
 
           yield* db.orm.public.Post.create({
             title: "hello",
@@ -253,7 +261,7 @@ test.provider(
           const upserted = yield* db.orm.public.User.upsert({
             create: { email: "alice@example.com", name: "Alice" },
             update: { name: "Alice" },
-            conflictOn: { email: "alice@example.com" },
+            conflictOn: ["email"],
           });
           expect(upserted.id).toBe(alice.id);
 

@@ -111,10 +111,10 @@ describe("Effect contract generation", (it) => {
         );
         yield* fs.writeFileString(
           path.join(directory, "contract.ts"),
-          `import { defineContract, field, model } from "@alchemy.run/prisma/ORM";\nimport { value } from "./fields.ts";\nexport const contract = defineContract({ models: { Item: model("Item", { fields: { id: field.column({ codecId: "pg/int4@1", nativeType: "int4" }).id(), value } }) } });\n`,
+          `import { defineContract, field, model, postgres17, postgresDriver, type } from "@alchemy.run/prisma/ORM";\nimport { value } from "./fields.ts";\nexport const contract = defineContract({ requiredCapabilities: [...postgres17, ...postgresDriver], models: { Item: model("Item", { fields: { id: field.column(type.Int()).id(), value } }) } });\n`,
         );
         const fieldModule = (codec: "text" | "int4") =>
-          `import { field } from "@alchemy.run/prisma/ORM";\nexport const value = field.column({ codecId: "pg/${codec}@1", nativeType: "${codec}" });\n`;
+          `import { field, type } from "@alchemy.run/prisma/ORM";\nexport const value = field.column(type.${codec === "text" ? "String" : "Int"}());\n`;
         const fields = path.join(directory, "fields.ts");
         yield* fs.writeFileString(fields, fieldModule("text"));
         const bin = yield* path.fromFileUrl(

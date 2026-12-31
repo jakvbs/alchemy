@@ -24,6 +24,12 @@ export default definePrismaConfig({
 `;
 
 const CONTRACT_SOURCE = `// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -42,7 +48,10 @@ model Post {
 
 // Making \`name\` required forces a data transform on existing rows, which
 // Prisma renders as unfilled placeholder(...) closures.
-const PLACEHOLDER_CONTRACT_SOURCE = CONTRACT_SOURCE.replace("name  String?", "name  String");
+const PLACEHOLDER_CONTRACT_SOURCE = CONTRACT_SOURCE.replace(
+  "name  String?",
+  "name  String\n  country String\n  active Boolean @default(true)",
+);
 
 const TS_CONFIG_SOURCE = `
 import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
@@ -59,15 +68,15 @@ export default definePrismaConfig({
 // The TypeScript-authored form (Prisma 8's headline direction): the same
 // contract as CONTRACT_SOURCE, via the defineContract builder DSL.
 const TS_CONTRACT_SOURCE = `
-import { defineContract } from "@prisma/orm-postgres/contract-builder";
+import { postgres17, postgresDriver, type, gen, defineContract } from "@prisma/orm-postgres/contract-builder";
 
-export const contract = defineContract({}, ({ field, model }) => ({
+export const contract = defineContract({ requiredCapabilities: [...postgres17, ...postgresDriver], }, ({ field, model }) => ({
   models: {
     User: model("User", {
       fields: {
-        id: field.id.uuidv7String(),
-        email: field.text().unique(),
-        name: field.text().optional(),
+        id: field.column(type.UuidString()).id().onCreate(gen.uuid(7)),
+        email: field.column(type.String()).unique(),
+        name: field.column(type.String()).optional(),
       },
     }),
   },
@@ -277,6 +286,14 @@ test.provider(
       if (Result.isFailure(result)) {
         expect(String(result.failure)).toContain("placeholder");
         expect(String(result.failure)).toContain("migration.ts");
+        const path = yield* Path.Path;
+        const packages = yield* readPackageDirs(ws.migrationsDir);
+        const plan = yield* fs.readFileString(
+          path.join(ws.migrationsDir, "app", packages[1]!, "migration.ts"),
+        );
+        expect(plan).toContain("User.name:run");
+        expect(plan).toContain("User.country:run");
+        expect(plan).not.toContain("User.active:run");
       }
     }),
   { tags: ["provider:prisma", "provider:prisma:orm", "live"] },

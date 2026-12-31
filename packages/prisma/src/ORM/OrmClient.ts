@@ -1,3 +1,4 @@
+import type { MetaBuilder } from "@prisma/orm-postgres/components/runtime";
 import type { Contract } from "@prisma/orm-postgres/contract/types";
 import type { SqlStorage } from "@prisma/orm-postgres/family-contract/types";
 import type {
@@ -12,7 +13,9 @@ import type {
   RelatedModelName,
   RelationNames,
   RelationsOf,
+  ShorthandWhereFilter,
 } from "@prisma/orm-postgres/orm-client";
+import type { WhereArg } from "@prisma/orm-postgres/relational-core/ast";
 import type { PostgresClient } from "@prisma/orm-postgres/runtime";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
@@ -29,8 +32,9 @@ type Args<F> = F extends {
   (...args: infer B): unknown;
   (...args: infer C): unknown;
   (...args: infer D): unknown;
+  (...args: infer E): unknown;
 }
-  ? A | B | C | D
+  ? A | B | C | D | E
   : never;
 type Native<
   C extends AnyContract,
@@ -55,9 +59,43 @@ type RootRow<C extends AnyContract, Ns extends string, M extends string> = [
   ? DefaultModelRow<C, M, Ns>
   : NativeRow<Root<C, Ns, M>>;
 
-export type WhereFilter<C extends AnyContract, M extends string, Ns extends string> = Args<
-  Native<C, M, DefaultModelRow<C, M, Ns>, InitialState<Ns>>["where"]
->[0];
+type AnyFunction = (...args: never[]) => unknown;
+/** Prisma's `where` callbacks and expressions, without its generic object overloads. */
+type WhereExpression<
+  C extends AnyContract,
+  M extends string,
+  Row,
+  S extends CollectionTypeState,
+> = Extract<Args<Native<C, M, Row, S>["where"]>[0], AnyFunction | WhereArg>;
+type UndefinedKeys<Given> = Given extends unknown
+  ? {
+      [K in keyof Given]-?: Record<never, never> extends Pick<Given, K>
+        ? never
+        : [Given[K]] extends [NonNullable<unknown> | null]
+          ? never
+          : K;
+    }[keyof Given]
+  : never;
+/**
+ * Mirrors Prisma's unexported `CheckedFilter`: `Given` is inferred from the argument, so a value
+ * that may be `undefined` is rejected even without `exactOptionalPropertyTypes`.
+ */
+type CheckedFilter<Given, Filter, Expression = never> = [Given] extends [unknown]
+  ? [UndefinedKeys<Exclude<Given, Expression>>] extends [never]
+    ? Filter | Expression
+    : {
+        [
+          K in UndefinedKeys<Exclude<Given, Expression>> & keyof Filter
+        ]: "this value may be undefined; check it before the query";
+      } & Omit<Filter, UndefinedKeys<Exclude<Given, Expression>> & string> & {
+          // A list of conditions is not a single shorthand filter.
+          readonly [Symbol.iterator]?: never;
+        }
+  : Given;
+
+export type WhereFilter<C extends AnyContract, M extends string, Ns extends string> =
+  | WhereExpression<C, M, DefaultModelRow<C, M, Ns>, InitialState<Ns>>
+  | ShorthandWhereFilter<C, Ns, M>;
 
 /** Buffer a query with `yield*`, or consume its rows incrementally through `stream`. */
 export interface QueryResult<Row, E, R> extends Effect.Effect<Row[], E, R> {
@@ -93,7 +131,7 @@ type IncludeOwner<
   M extends string,
   Rel extends string,
   S extends CollectionTypeState,
-> = Rel extends RelationNames<C, M, Ns> ? M : S["variantName"] & string;
+> = Rel extends RelationNames<C, M, Ns> ? M : VariantModel<C, Ns, M, S["variantValue"]>;
 type KeysOfUnion<T> = T extends unknown ? keyof T : never;
 type Cardinality<Rel> = Rel extends { readonly cardinality: infer Card } ? Card : "1:N";
 type RelationValue<Rel, Row, Refined extends boolean = false> =
@@ -113,10 +151,10 @@ type Terminal =
   | "createAll"
   | "createAndCount"
   | "upsert"
-  | "update"
+  | "updateFirst"
   | "updateAll"
   | "updateAndCount"
-  | "delete"
+  | "deleteFirst"
   | "deleteAll"
   | "deleteAndCount";
 type Refinement<
@@ -156,16 +194,24 @@ type Model<
     ? C["domain"]["namespaces"][Ns]["models"][M]
     : never
   : never;
+type VariantModel<C extends AnyContract, Ns extends string, M extends string, V> =
+  Model<C, Ns, M> extends { readonly variants: infer Variants }
+    ? V extends keyof Variants
+      ? Variants[V] extends { readonly model: infer Name extends string }
+        ? Name
+        : never
+      : never
+    : never;
 type VariantRow<C extends AnyContract, Ns extends string, M extends string, V extends string> =
   Model<C, Ns, M> extends {
     readonly discriminator: { readonly field: infer Field extends string };
     readonly variants: infer Variants;
   }
     ? V extends keyof Variants
-      ? Variants[V] extends { readonly value: infer Value }
+      ? Variants[V] extends { readonly model: infer Name extends string }
         ? Simplify<
             Omit<DefaultModelRow<C, M, Ns>, Field> &
-              DefaultModelRow<C, V, Ns> & { [K in Field]: Value }
+              DefaultModelRow<C, Name, Ns> & { [K in Field]: V }
           >
         : never
       : never
@@ -182,16 +228,28 @@ export interface EffectCollection<
   R = never,
 > {
   where(
-    ...args: Args<Native<C, M, Row, S>["where"]>
+    filter: WhereExpression<C, M, Row, S>,
+  ): EffectCollection<C, Ns, M, Row, WithState<S, { readonly hasWhere: true }>, E, R>;
+  // Accepts `WhereFilter` unions too. The parameter stays one conditional type: as a union member,
+  // `Given` would be inferred per constituent and miss an `undefined` in one of them.
+  where<Given extends object>(
+    filter: CheckedFilter<
+      Given,
+      ShorthandWhereFilter<C, S["nsId"], M, S["variantValue"]>,
+      WhereExpression<C, M, Row, S>
+    >,
   ): EffectCollection<C, Ns, M, Row, WithState<S, { readonly hasWhere: true }>, E, R>;
   variant<V extends Parameters<Native<C, M, Row, S>["variant"]>[0]>(
+    this: [S["variantValue"]] extends [undefined]
+      ? EffectCollection<C, Ns, M, Row, S, E, R>
+      : never,
     name: V,
   ): EffectCollection<
     C,
     Ns,
     M,
     VariantRow<C, Ns, M, V>,
-    WithState<S, { readonly hasWhere: true; readonly variantName: V }>,
+    WithState<S, { readonly variantValue: V }>,
     E,
     R
   >;
@@ -258,12 +316,14 @@ export interface EffectCollection<
     ...args: Parameters<Native<C, M, Row, S>["orderBy"]>
   ): EffectCollection<C, Ns, M, Row, WithState<S, { readonly hasOrderBy: true }>, E, R>;
   cursor(
+    this: S["hasOrderBy"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
     ...args: Parameters<Native<C, M, Row, S>["cursor"]>
   ): EffectCollection<C, Ns, M, Row, S, E, R>;
   distinct(
     ...fields: Parameters<Native<C, M, Row, S>["distinct"]>
   ): EffectCollection<C, Ns, M, Row, S, E, R>;
   distinctOn(
+    this: S["hasOrderBy"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
     ...fields: Parameters<Native<C, M, Row, S>["distinctOn"]>
   ): EffectCollection<C, Ns, M, Row, S, E, R>;
   limit(n: number): EffectCollection<C, Ns, M, Row, S, E, R>;
@@ -277,8 +337,18 @@ export interface EffectCollection<
     ...fields: Fields
   ): EffectGroupedCollection<C, Ns, M, Fields, false, E, R>;
   all(...args: Parameters<Native<C, M, Row, S>["all"]>): QueryResult<Row, ClientError | E, R>;
+  first(): Effect.Effect<Row | null, ClientError | E, R>;
   first(
-    ...args: Args<Native<C, M, Row, S>["first"]>
+    filter: undefined,
+    configure: (meta: MetaBuilder<"read">) => void,
+  ): Effect.Effect<Row | null, ClientError | E, R>;
+  first(
+    filter: Extract<WhereExpression<C, M, Row, S>, AnyFunction>,
+    configure?: (meta: MetaBuilder<"read">) => void,
+  ): Effect.Effect<Row | null, ClientError | E, R>;
+  first<Given extends object>(
+    filter: CheckedFilter<Given, ShorthandWhereFilter<C, S["nsId"], M, S["variantValue"]>>,
+    configure?: (meta: MetaBuilder<"read">) => void,
   ): Effect.Effect<Row | null, ClientError | E, R>;
   aggregate<Spec extends AggregateSpec>(
     fn: (aggregate: AggregateBuilder<C, M, Ns>) => Spec,
@@ -297,17 +367,20 @@ export interface EffectCollection<
     ...args: Parameters<Native<C, M, Row, S>["upsert"]>
   ): Effect.Effect<Row, ClientError | E, R>;
   update(
-    ...args: Parameters<Native<C, M, Row, S>["update"]>
+    this: S["hasWhere"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
+    ...args: Parameters<Native<C, M, Row, S>["updateFirst"]>
   ): Effect.Effect<Row | null, ClientError | E, R>;
   updateAll(
+    this: S["hasWhere"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
     ...args: Parameters<Native<C, M, Row, S>["updateAll"]>
   ): QueryResult<Row, ClientError | E, R>;
   updateAndCount(
+    this: S["hasWhere"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
     ...args: Parameters<Native<C, M, Row, S>["updateAndCount"]>
   ): Effect.Effect<number, ClientError | E, R>;
   delete(
     this: S["hasWhere"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
-    ...args: Parameters<Native<C, M, Row, S>["delete"]>
+    ...args: Parameters<Native<C, M, Row, S>["deleteFirst"]>
   ): Effect.Effect<Row | null, ClientError | E, R>;
   deleteAll(
     this: S["hasWhere"] extends true ? EffectCollection<C, Ns, M, Row, S, E, R> : never,
@@ -406,7 +479,9 @@ const node = (root: Effect.Effect<unknown, any, any>, path: readonly PathStep[])
     },
     apply: (_target, _this, args: unknown[]) => {
       const last = path[path.length - 1]!;
-      const called = [...path.slice(0, -1), { prop: last.prop, args }];
+      const prop =
+        last.prop === "update" ? "updateFirst" : last.prop === "delete" ? "deleteFirst" : last.prop;
+      const called = [...path.slice(0, -1), { prop, args }];
       // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- the ORM proxy builds query Effects from property paths at runtime
       if (!TERMINALS.has(last.prop)) return node(root, called);
       // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- the ORM proxy builds query Effects from property paths at runtime

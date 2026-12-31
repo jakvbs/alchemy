@@ -11,8 +11,7 @@ import type { ChildProcessSpawner } from "effect/process/ChildProcessSpawner";
 /**
  * A structured failure from the `prisma` CLI.
  *
- * In `--json` mode the CLI streams newline-delimited events and closes with
- * a `{ kind: "result", envelope }` document. A failed envelope carries a
+ * In `--json` mode the CLI returns a single envelope. A failed envelope carries a
  * stable `code` (e.g. `CONFIG.FILE_NOT_FOUND`, `CONTRACT.VERIFY_FAILED`)
  * plus human guidance in `summary`/`why`/`nextActions`. Those fields are
  * surfaced verbatim so callers can match on `code` and users get the CLI's
@@ -120,11 +119,7 @@ interface CliFailure {
   docsUrl?: string;
 }
 
-/**
- * The terminal `{ kind: "result" }` event the CLI closes a `--json` run
- * with. `ok` discriminates the payload: `result` for success, `error` for
- * failure.
- */
+/** Prisma 8 writes one JSON envelope to stdout, including on failure. */
 interface CliEnvelope {
   ok: boolean;
   commandId?: string;
@@ -134,27 +129,12 @@ interface CliEnvelope {
   nextActions?: Array<{ kind?: string; label?: string }>;
 }
 
-/**
- * Scan the CLI's newline-delimited JSON stream for the terminal result
- * envelope. Progress events (`step-started`, `step-finished`, ...) and any
- * non-JSON banner lines are skipped.
- */
 const parseEnvelope = (stdout: string): CliEnvelope | undefined => {
-  let envelope: CliEnvelope | undefined;
-  for (const line of stdout.split("\n")) {
-    const text = line.trim();
-    if (!text.startsWith("{")) continue;
-    let event: { kind?: string; envelope?: CliEnvelope };
-    try {
-      event = JSON.parse(text);
-    } catch {
-      continue;
-    }
-    if (event.kind === "result" && event.envelope !== undefined) {
-      envelope = event.envelope;
-    }
+  try {
+    return JSON.parse(stdout);
+  } catch {
+    return undefined;
   }
-  return envelope;
 };
 
 /**
@@ -212,56 +192,41 @@ export const runPrismaCli = <T>(
 
 /** `prisma contract emit --json` result. */
 export interface EmitResult {
-  ok: true;
-  /** Canonical hash of the emitted contract's storage shape — the contract identity the migration graph and DB marker track. */
-  storageHash: string;
-  /** Only emitted for TypeScript-authored contracts. */
-  executionHash?: string;
-  profileHash: string;
-  outDir: string;
+  contract: {
+    storageHash: string;
+    executionHash?: string;
+    profileHash: string;
+  };
   files: { json: string; dts: string };
 }
 
 /** `prisma migration plan --json` result. */
 export interface PlanResult {
-  ok: true;
   noOp: boolean;
   from: string | null;
   to: string;
   /** cwd-relative directory of the written migration package (absent when `noOp`). */
-  dir?: string;
+  path?: string;
   /** True when the plan wrote `placeholder(...)` sentinels that need a human decision. */
-  pendingPlaceholders?: boolean;
+  placeholderPaths?: readonly string[];
   operations: Array<{ id: string; label: string; operationClass: string }>;
 }
 
 /** `prisma db migrate --json` result. */
 export interface MigrateResult {
-  ok: true;
-  migrationsApplied: number;
-  migrationsTotal: number;
-  /** The DB marker's contract hash after the run. */
-  markerHash: string;
-  applied: Array<{
-    spaceId: string;
-    dirName: string;
-    migrationHash: string;
-    from: string;
-    to: string;
-  }>;
+  signature: { storageHash: string };
+  migrations: ReadonlyArray<{ migrationHash: string }>;
 }
 
-/** `prisma db migrate --show --json` result (read-only preview). */
-export interface MigrateShowResult {
-  ok: true;
-  migrations: Array<{
-    spaceId: string;
-    dirName: string;
-    migrationHash: string;
-    from: string;
-    to: string;
-  }>;
+/** Prisma omits the decision when there is no app graph to walk. */
+export interface MigratePreview {
+  pathDecision?: { from?: string; to: string };
 }
+
+// An explicit path without a source starts at the empty contract. Only a
+// missing decision leaves the last observed marker unchanged.
+export const previewMarker = (preview: MigratePreview, previous: string) =>
+  preview.pathDecision === undefined ? previous : preview.pathDecision.from;
 
 /**
  * Prisma ORM v8 bug workaround (through 8.0.0-rc.8): `contract emit` writes

@@ -4,24 +4,6 @@
     "regenerate": "To regenerate, run: prisma contract emit",
     "warning": "⚠️  GENERATED FILE - DO NOT EDIT"
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "lateral": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
   "domain": {
     "namespaces": {
       "public": {
@@ -32,14 +14,8 @@
                 "nullable": false,
                 "type": { "codecId": "pg/uuid@1", "kind": "scalar" }
               },
-              "id": {
-                "nullable": false,
-                "type": { "codecId": "pg/uuid@1", "kind": "scalar" }
-              },
-              "title": {
-                "nullable": false,
-                "type": { "codecId": "pg/text@1", "kind": "scalar" }
-              }
+              "id": { "nullable": false, "type": { "codecId": "pg/uuid@1", "kind": "scalar" } },
+              "title": { "nullable": false, "type": { "codecId": "pg/text@1", "kind": "scalar" } }
             },
             "relations": {
               "author": {
@@ -63,23 +39,11 @@
             "fields": {
               "createdAt": {
                 "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-string@1",
-                  "kind": "scalar"
-                }
+                "type": { "codecId": "pg/timestamptz-string@1", "kind": "scalar" }
               },
-              "email": {
-                "nullable": false,
-                "type": { "codecId": "pg/text@1", "kind": "scalar" }
-              },
-              "id": {
-                "nullable": false,
-                "type": { "codecId": "pg/uuid@1", "kind": "scalar" }
-              },
-              "name": {
-                "nullable": false,
-                "type": { "codecId": "pg/text@1", "kind": "scalar" }
-              }
+              "email": { "nullable": false, "type": { "codecId": "pg/text@1", "kind": "scalar" } },
+              "id": { "nullable": false, "type": { "codecId": "pg/uuid@1", "kind": "scalar" } },
+              "name": { "nullable": false, "type": { "codecId": "pg/text@1", "kind": "scalar" } }
             },
             "relations": {
               "posts": {
@@ -104,28 +68,53 @@
     }
   },
   "execution": {
-    "executionHash": "71a47058643f13ba06eff2ff44a50fefca21381d669cc1d5fabbe3a0281dfe8d",
+    "executionHash": "5022925fa145de6f8c24dd3e1600dcdac6a6761e4831d1f760bee7ef8b826efb",
     "mutations": {
       "defaults": [
         {
           "onCreate": { "id": "uuidv7", "kind": "generator" },
-          "ref": { "column": "id", "namespace": "public", "table": "post" }
+          "ref": { "entry": "post", "field": "id", "namespace": "public" }
         },
         {
           "onCreate": { "id": "uuidv7", "kind": "generator" },
-          "ref": { "column": "id", "namespace": "public", "table": "user" }
+          "ref": { "entry": "user", "field": "id", "namespace": "public" }
         }
       ]
     }
   },
   "extensions": {},
+  "formatVersion": 1,
   "meta": {},
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.fullJoin",
+    "db.indexNullsOrder",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.rightJoin",
+    "db.scalarList"
+  ],
   "roots": {
     "post": { "model": "Post", "namespace": "public" },
     "user": { "model": "User", "namespace": "public" }
   },
-  "schemaVersion": "1",
   "storage": {
     "namespaces": {
       "public": {
@@ -133,34 +122,19 @@
           "table": {
             "post": {
               "columns": {
-                "authorId": {
-                  "codecId": "pg/uuid@1",
-                  "nativeType": "uuid",
-                  "nullable": false
-                },
-                "id": {
-                  "codecId": "pg/uuid@1",
-                  "nativeType": "uuid",
-                  "nullable": false
-                },
-                "title": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": false
-                }
+                "authorId": { "codecId": "pg/uuid@1", "dataType": "pg/uuid", "nullable": false },
+                "id": { "codecId": "pg/uuid@1", "dataType": "pg/uuid", "nullable": false },
+                "title": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
               "foreignKeys": [
                 {
+                  "index": { "name": "post_authorId_idx_e47547ed" },
                   "source": {
                     "columns": ["authorId"],
                     "namespaceId": "public",
                     "tableName": "post"
                   },
-                  "target": {
-                    "columns": ["id"],
-                    "namespaceId": "public",
-                    "tableName": "user"
-                  }
+                  "target": { "columns": ["id"], "namespaceId": "public", "tableName": "user" }
                 }
               ],
               "indexes": [
@@ -178,25 +152,13 @@
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-string@1",
+                  "dataType": "pg/timestamptz",
                   "default": { "expression": "now()", "kind": "function" },
-                  "nativeType": "timestamptz",
                   "nullable": false
                 },
-                "email": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": false
-                },
-                "id": {
-                  "codecId": "pg/uuid@1",
-                  "nativeType": "uuid",
-                  "nullable": false
-                },
-                "name": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": false
-                }
+                "email": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false },
+                "id": { "codecId": "pg/uuid@1", "dataType": "pg/uuid", "nullable": false },
+                "name": { "codecId": "pg/text@1", "dataType": "pg/text", "nullable": false }
               },
               "foreignKeys": [],
               "indexes": [],
@@ -209,7 +171,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "55b9b6715d228453c726947eaa87ebbd9ca24c38185277c672b1096c6e8effde"
+    "storageHash": "0a58b38afe6d944fba83eeb3033682bfaba26b4a0b7211dff13ab9d2cf9c6fc4"
   },
   "target": "postgres",
   "targetFamily": "sql"

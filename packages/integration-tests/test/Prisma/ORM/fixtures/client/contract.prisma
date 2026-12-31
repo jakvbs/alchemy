@@ -1,8 +1,17 @@
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
   name  String?
   posts Post[]
+
+  @@map("user")
 }
 
 model Post {
@@ -10,4 +19,6 @@ model Post {
   title    String
   author   User   @relation(fields: [authorId], references: [id])
   authorId Int
+
+  @@map("post")
 }

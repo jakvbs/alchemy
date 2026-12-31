@@ -1,8 +1,15 @@
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 // Prisma contract source. The Vite plugin and `bun run emit` generate
 // `contract.json` and `contract.d.ts` next to this file.
 
 model User {
-  id        String   @id @default(uuid())
+  id        String   @id @onCreate(uuid())
   email     String
   name      String
   createdAt DateTime @default(now())
@@ -12,7 +19,7 @@ model User {
 }
 
 model Post {
-  id        String   @id @default(uuid())
+  id        String   @id @onCreate(uuid())
   title     String
   excerpt   String
   userId    String

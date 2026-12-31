@@ -1,3 +1,10 @@
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model Task {
   id Int @id @default(autoincrement())
   title String
@@ -26,4 +33,6 @@ model Assignee {
   id Int @id @default(autoincrement())
   name String
   bugs Bug[]
+
+  @@map("assignee")
 }
