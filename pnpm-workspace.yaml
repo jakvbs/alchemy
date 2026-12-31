@@ -269,6 +269,10 @@ catalog:
   zod: "4.6.6"
 
 catalogs:
+  # bun-ffi-structs and capnp-es both accept TS 5.9. This supplies their
+  # development peers only. The workspace still type-checks with tsrs 7.
+  typescript-5:
+    typescript: "5.9.3"
   # create-cloudflare's templates still install v1, which reads their
   # `wrangler.jsonc` (see packages/cloudflare-runtime/src/vite/PARITY.md).
   cloudflare-vite-plugin-v1:
@@ -311,6 +315,19 @@ catalogs:
   tanstack-start-legacy:
     "@types/node": "^22.10.2"
     "@vitejs/plugin-react": "^5.1.4"
+
+packageExtensions:
+  # tsconfck, twoslash and bun-ffi-structs need older compiler APIs.
+  # Keep the workspace compiler at TypeScript 7.
+  "vite-tsconfig-paths@6.1.1":
+    dependencies:
+      typescript: "5.9.3"
+  "vocs@2.11.1":
+    dependencies:
+      typescript: "6.0.3"
+  "@opentui/core@0.8.4":
+    dependencies:
+      typescript: "5.9.3"
 
 overrides:
   "@cloudflare/workers-types": 5.20261216.1
