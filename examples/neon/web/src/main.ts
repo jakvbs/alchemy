@@ -29,7 +29,7 @@ async function start() {
     account.querySelectorAll("button").forEach((button) => (button.disabled = true));
     return;
   }
-  const { createAuthClient } = await import("@neondatabase/neon-js/auth");
+  const { createAuthClient } = await import("@neon/auth");
   const auth = createAuthClient(authUrl);
   const authBaseUrl = authUrl.replace(/\/$/, "");
 
@@ -45,7 +45,7 @@ async function start() {
   }
 
   async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-    // The pinned auth SDK aliases /token to its getSession cache.
+    // Read a fresh token from Neon Auth before calling the upload API.
     const tokenResponse = await fetch(`${authBaseUrl}/token`, {
       credentials: "include",
       signal: AbortSignal.timeout(15_000),

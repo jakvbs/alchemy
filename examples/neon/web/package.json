@@ -8,7 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@neondatabase/neon-js": "0.7.0-beta"
+    "@neon/auth": "0.10.0"
   },
   "devDependencies": {
     "vite": "catalog:"
