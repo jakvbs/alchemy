@@ -362,6 +362,8 @@ overrides:
   # toml 5 keeps the `parse` of toml 3, the one thing remark-mdx-frontmatter 5 uses.
   "toml@<5.0.1": ^5.0.1
   "@solidjs/start@2.0.0-alpha.2>h3": npm:h3@2.0.1-rc.18
+  # crossws accepts >=0.11.5, including the 1.x installed by Nitro.
+  "crossws@0.4.17>srvx": ">=0.11.13"
   "srvx@<0.11.13": ^0.11.13
   # Reached only through get-uri's `ftp:` support (proxy agents).
   "basic-ftp@<6.2.4": ^6.2.4
@@ -383,6 +385,8 @@ overrides:
   "cross-spawn@>=7 <7.1.1": ^7.1.1
   "fast-xml-parser@>=5 <5.12.1": ^5.12.1
   "terser@>=5 <5.51.3": ^5.51.3
+  # isomorphic-ws declares "*". Use the same patched 8.x peer as OpenAI.
+  "isomorphic-ws@5.0.0>ws": ^8.23.0
   "ws@>=7 <7.5.14": ^7.5.14
   "ws@>=8 <8.23.0": ^8.23.0
   "undici@>=6 <6.29.1": ^6.29.1
