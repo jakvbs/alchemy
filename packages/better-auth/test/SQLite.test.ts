@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@alchemy.run/test";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import { AlchemyContext, RuntimeContext } from "alchemy";
+import { sha256 } from "alchemy/Util/sha256";
 import { organization } from "better-auth/plugins/organization";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Result from "effect/Result";
@@ -111,45 +113,37 @@ describe("BetterAuth (bun:sqlite)", { tags: ["unit", "local"] }, () => {
     Effect.gen(function* () {
       const path = yield* tempSqlitePath;
       const { Database: BunSqlite } = yield* Effect.promise(() => import("bun:sqlite"));
-      const { betterAuth: betterAuth16, getMigrations } = yield* Effect.promise(
-        () => import("@alchemy.run/fixture-auth-1.6"),
+      const fs = yield* FileSystem.FileSystem;
+      const fixture = yield* fs.readFileString(
+        Bun.fileURLToPath(new URL("./fixtures/better-auth-1.6.25.sql", import.meta.url)),
       );
+      // 1.6 and 1.7 share the same core schema, so a fixture regenerated with 1.7 would
+      // go unnoticed. Pin the bytes; the fixture's header has the 1.6.25 recipe.
+      expect(yield* sha256(fixture)).toBe(
+        "72d93f4fea873d9c60fe4b12192442cc94ee301cb0b1d97495a0cc6058459569",
+      );
+      const now = yield* Clock.currentTimeMillis;
       const legacy = yield* Effect.gen(function* () {
         const database = yield* Effect.acquireRelease(
           Effect.sync(() => new BunSqlite(path)),
           (database) => Effect.sync(() => database.close()),
         );
-        const migrations = yield* Effect.promise(() => getMigrations({ ...baseOptions, database }));
-        yield* Effect.promise(() => migrations.runMigrations());
-        const auth = yield* Effect.sync(() => betterAuth16({ ...baseOptions, database }));
-        const user = yield* Effect.promise(() =>
-          auth.api.signUpEmail({
-            body: {
-              email: "existing@example.com",
-              password: "password1234",
-              name: "Existing User",
-            },
-          }),
-        );
-        const signIn = yield* Effect.promise(() =>
-          auth.api.signInEmail({
-            body: { email: "existing@example.com", password: "password1234" },
-            asResponse: true,
-          }),
-        );
-        const accounts = yield* Effect.sync(() =>
+        return yield* Effect.sync(() => {
+          database.exec(fixture);
+          // The recorded sessions expire a week after generation; make that a week from now.
           database
-            .query("SELECT id, accountId, providerId, userId, password FROM account ORDER BY id")
-            .all(),
-        );
-        return {
-          userId: user.user.id,
-          accounts,
-          cookie: signIn.headers
-            .getSetCookie()
-            .map((cookie) => cookie.split(";")[0])
-            .join("; "),
-        };
+            .query("UPDATE session SET expiresAt = ?")
+            .run(new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString());
+          return {
+            userId: database.query<{ id: string }, []>("SELECT id FROM user").get()!.id,
+            accounts: database
+              .query("SELECT id, accountId, providerId, userId, password FROM account ORDER BY id")
+              .all(),
+            // Set by the 1.6.25 sign-in response, signed with `baseOptions.secret`.
+            cookie:
+              "better-auth.session_token=8KoEauyoCJ9c3B4sfY7bLPQg6XuuqYI4.VeGai9VNahPP1IXFmdhp2QJVjmyv9EMzHl9P58NuX%2Bs%3D",
+          };
+        });
       }).pipe(Effect.scoped);
 
       const layer = SQLite(path);
@@ -160,6 +154,7 @@ describe("BetterAuth (bun:sqlite)", { tags: ["unit", "local"] }, () => {
         headers: new Headers({ cookie: legacy.cookie }),
       });
       expect(session?.user.id).toBe(legacy.userId);
+      expect(legacy.accounts).toHaveLength(1);
       const signIn = yield* auth.api.signInEmail({
         body: { email: "existing@example.com", password: "password1234" },
       });

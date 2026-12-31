@@ -71,7 +71,6 @@
   "devDependencies": {
     "@alchemy.run/aws": "workspace:*",
     "@alchemy.run/cloudflare": "workspace:*",
-    "@alchemy.run/fixture-auth-1.6": "workspace:*",
     "@alchemy.run/neon": "workspace:*",
     "@alchemy.run/planetscale": "workspace:*",
     "@alchemy.run/test": "workspace:*",

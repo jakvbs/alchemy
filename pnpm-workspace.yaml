@@ -39,7 +39,6 @@ packages:
   - examples/*
   - examples/cloudflare-domain/packages/*
   - packages/domain/test/rules
-  - packages/better-auth/test/fixtures/auth-1.6
   - examples/cluster-domain/packages/*
   - examples/cloudflare-website-service-bindings/apps/*
   - examples/monorepo-single-stack/*
