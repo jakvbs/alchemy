@@ -864,7 +864,7 @@ fn declare(model: &mut Model, of: Sym, name: String, text: &str) -> Option<usize
     model.checks.push(Check {
         name,
         of,
-        transition: false,
+        kind: crate::model::CheckKind::State,
         rule: Value::Fn(Arc::new(Closure {
             function,
             env: Env::default(),
@@ -1592,7 +1592,9 @@ pub fn broken(
             after,
             command,
             events,
+            rejection,
         }) => {
+            why.rejection = rejection.as_ref().map(|one| one.json(names));
             why.example.state = Some(before.json(names));
             why.after = Some(after.json(names));
             if let Some(command) = command {
@@ -1600,7 +1602,13 @@ pub fn broken(
                 let decides = by.as_deref().and_then(|by| decided_by(model, name, by));
                 why.example = Example {
                     by: by.clone(),
-                    way: (!events.is_empty()).then(|| {
+                    way: Some(if let Some(reason) = rejection {
+                        program
+                            .tag_of(reason)
+                            .map_or_else(|| "rejects".to_string(), |tag| format!("rejects {tag}"))
+                    } else if events.is_empty() {
+                        "records nothing".to_string()
+                    } else {
                         let tags: Vec<String> = events
                             .iter()
                             .filter_map(|event| program.tag_of(event))
@@ -1615,7 +1623,11 @@ pub fn broken(
                 if let Some(command) = by {
                     let (by, at) =
                         decides.unwrap_or_else(|| (name.split('.').next().unwrap_or(name).to_string(), None));
-                    mend = Some(Fix::Refuse { command, by, at });
+                    mend = Some(if kind == "outcome" {
+                        Fix::Decide { command, by, at }
+                    } else {
+                        Fix::Refuse { command, by, at }
+                    });
                 }
             } else {
                 why.id = id.as_deref().map(str::to_string);
@@ -1797,7 +1809,7 @@ mod tests {
         let check = |name: &str| Check {
             name: name.to_string(),
             of: Sym(0),
-            transition: false,
+            kind: crate::model::CheckKind::State,
             rule: Value::Null,
             lifted: None,
             helper: true,

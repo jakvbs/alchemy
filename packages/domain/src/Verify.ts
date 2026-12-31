@@ -1897,6 +1897,8 @@ const fixText = (fix: Fix, why: Why, rule: string): string => {
       return `start an instance of ${fix.aggregate} in a state ${rule} holds of, or say it only of the states it is meant for`;
     case "solver":
       return `install z3, or say ${rule} more simply: or accept that it stays checked`;
+    case "decide":
+      return `change what ${fix.by} returns for ${fix.command} in \`decide\`${placeText(fix.at)} so it satisfies ${rule}`;
     case "refuse":
       return `have ${fix.by} refuse ${fix.command} in \`decide\` where it would leave that${placeText(fix.at)}, or have what it records leave another state`;
     case "react":
@@ -2273,7 +2275,9 @@ export class AggregateNotVerified extends Data.TaggedError("NotVerified")<{
 
 /** A rule as the native engine names it: the model's own behind the model's name. */
 const nativeName = (model: string, rule: Native.Rule): string =>
-  rule.kind === "aggregate" || rule.kind === "transition" ? rule.name : `${model}.${rule.name}`;
+  rule.kind === "aggregate" || rule.kind === "transition" || rule.kind === "outcome"
+    ? rule.name
+    : `${model}.${rule.name}`;
 
 const relockedLines = (relocked: ReadonlyArray<string>): ReadonlyArray<string> =>
   relocked.length === 0

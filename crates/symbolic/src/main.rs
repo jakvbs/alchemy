@@ -64,6 +64,14 @@ fn run() {
         Ok(request) => request,
         Err(error) => fail(&format!("the request is not one this engine reads: {error}")),
     };
+    if let Some(installed) = &request.effect_version
+        && installed != env!("SYMBOLIC_EFFECT_VERSION")
+    {
+        fail(&format!(
+            "the engine was built with effect {}, but the model uses {installed}: rebuild the symbolic binary",
+            env!("SYMBOLIC_EFFECT_VERSION")
+        ));
+    }
     if let Some(unknown) = request
         .passes
         .iter()
@@ -603,7 +611,7 @@ fn run() {
     for rule in report.rules.iter_mut() {
         // A rule of the model, or a relation, is of many instances: the state a proof of it
         // failed from is one of them, and says nothing by being reached.
-        if !matches!(rule.kind, "aggregate" | "transition") {
+        if !matches!(rule.kind, "aggregate" | "transition" | "outcome") {
             if let Some(why) = rule.why.as_mut()
                 && why.reason == prove::Code::NotInductive.text()
             {

@@ -7,13 +7,18 @@
 #
 #   EFFECT_DIST="$(crates/symbolic/fetch-effect.sh "$RUNNER_TEMP/effect")" cargo build
 #
-# `ports/effect.lock` names the version, and the print the registry gives of its package:
-# one that does not come to that print is not unpacked.
+# `ports/effect.lock` names each version the ports were read against, and the print the
+# registry gives of its package: one that does not come to that print is not unpacked. The
+# first is fetched, or the one named after the directory.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-version="$(sed -n 1p "$here/ports/effect.lock")"
-integrity="$(sed -n 2p "$here/ports/effect.lock")"
 to="${1:?where to put it}"
+version="${2:-$(awk 'NR == 1 { print $1 }' "$here/ports/effect.lock")}"
+integrity="$(awk -v version="$version" '$1 == version { print $2 }' "$here/ports/effect.lock")"
+if [ -z "$integrity" ]; then
+  echo "effect $version is not in ports/effect.lock: the ports were not read against it" >&2
+  exit 1
+fi
 mkdir -p "$to"
 curl -fsSL --retry 3 "https://registry.npmjs.org/effect/-/effect-$version.tgz" -o "$to/effect.tgz"
 found="sha512-$(openssl dgst -sha512 -binary "$to/effect.tgz" | openssl base64 -A)"

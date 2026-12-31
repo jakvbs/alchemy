@@ -100,13 +100,15 @@ The engine runs `effect` as TypeScript, with the evaluator that runs a model's o
 
 - `ports/<Module>.ts` holds what had to be written otherwise for the engine, and a line `//= export map` where a function is `effect`'s own, word for word.
 - `build.rs` writes `prelude/<Module>.ts` of the two when the engine is built, taking each such function from the `effect` that is installed. `prelude/` is ignored by git.
-- `ports/effect.lock` names the one version the ports were written from. Another is refused.
+- `ports/effect.lock` names each version the ports were read against, and the print of its package. Another is refused. Where a version does something otherwise, `ports/<version>/<Module>.ts` writes only those functions.
 
 Building needs that `effect`: `pnpm install` at the root gives it. A machine that only builds the engine fetches it:
 
 ```sh
 EFFECT_DIST="$(crates/symbolic/fetch-effect.sh /tmp/effect)" cargo build --release
 ```
+
+The fetch script defaults to the first release in `ports/effect.lock`. Pass a second argument to fetch another listed release, for example `4.2.3`. Native verification checks that the installed library matches the one the engine was built with.
 
 `pnpm --filter @alchemy.run/domain ports --check` fails where the library writes a function otherwise than when its port was written, and where a port keeps a copy of one the library writes the same.
 

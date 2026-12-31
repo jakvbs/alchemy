@@ -10,6 +10,9 @@
  * - `source`: a print of the function as the installed `effect` writes it (and of the
  *   internal files its module is built on). `--check` fails where one changed: the library
  *   was upgraded, and that function has to be read again.
+ *
+ *   Each version of `effect` the ports were read against has its own file of these,
+ *   `scripts/ports/<version>.json`, and an engine built from another version is refused.
  * - `same`: whether the prelude writes it exactly as the library does. One that does not
  *   was changed by hand, for what the engine's TypeScript cannot say, and is the part that
  *   takes care: `ports` lists them.
@@ -51,6 +54,14 @@ const table: ReadonlyArray<{ kind: string; name: string; runs: boolean }> = JSON
 const prelude: Readonly<Record<string, string>> = JSON.parse(
   execFileSync(program, ["--prelude"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }),
 );
+/** The version the engine took the library from, which `build.rs` writes over each module. */
+const built = /^\/\/ effect (\S+)\n/.exec(prelude.Effect ?? "")?.[1];
+if (built !== effectVersion) {
+  console.error(
+    `the engine was built from effect ${built ?? "of no known version"}, and ${effectVersion} is installed: build it again with \`cargo build --release\` in crates/`,
+  );
+  process.exit(2);
+}
 /** The names a port leaves to `effect`: each stands where the library's own function goes. */
 const left = (module: string): ReadonlySet<string> => {
   const file = path.join(portsHome, `${module}.ts`);
@@ -71,6 +82,14 @@ const bare = (source: string): string =>
     .replace(/^export \{[^}]*\} from "[^"]+";?$/gm, "")
     .replace(/^export \* .*$/gm, "");
 
+/**
+ * The program that prints them. It is asked for as Node resolves a package: where this
+ * repository is part of a larger workspace, that workspace is what installs it.
+ */
+const oxfmtHome = path.dirname(
+  createRequire(path.join(root, "package.json")).resolve("oxfmt/package.json"),
+);
+
 /** Many files printed one way, so that two that say the same read the same. */
 const printed = (sources: Readonly<Record<string, string>>): Record<string, string> => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ports-"));
@@ -79,8 +98,14 @@ const printed = (sources: Readonly<Record<string, string>>): Record<string, stri
       fs.writeFileSync(path.join(dir, `${name}.ts`), source);
     }
     execFileSync(
-      path.join(root, "node_modules/.bin/oxfmt"),
-      ["--disable-nested-config", "-c", path.join(root, "oxfmt.config.ts"), dir],
+      process.execPath,
+      [
+        path.join(oxfmtHome, "bin/oxfmt"),
+        "--disable-nested-config",
+        "-c",
+        path.join(root, "oxfmt.config.ts"),
+        dir,
+      ],
       { stdio: ["ignore", "ignore", "inherit"], cwd: root },
     );
     return Object.fromEntries(
@@ -218,7 +243,7 @@ const ports = (): Ports => {
   };
 };
 
-const lockPath = path.join(here, "ports.json");
+const lockPath = path.join(here, "ports", `${effectVersion}.json`);
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((arg) => arg.startsWith("--")));
 const named = args.filter((arg) => !arg.startsWith("--"));
@@ -228,6 +253,12 @@ if (flags.has("--write")) {
   fs.writeFileSync(lockPath, `${JSON.stringify(now, null, 2)}\n`);
   console.log(`wrote ${path.relative(process.cwd(), lockPath)}`);
 } else if (flags.has("--check")) {
+  if (!fs.existsSync(lockPath)) {
+    console.error(
+      `effect ${effectVersion} is installed, and the ports were not read against it: read what changed, hold it to the tests, and run \`ports --write\``,
+    );
+    process.exit(1);
+  }
   const kept = JSON.parse(fs.readFileSync(lockPath, "utf8")) as Ports;
   const moved: Array<string> = [];
   for (const [file, hash] of Object.entries(now.internals)) {

@@ -9,7 +9,7 @@
 use super::Engine;
 use crate::eval::{Host, Res, Stop};
 use crate::ir::*;
-use crate::model::{Fault, Model, Report, RuleReport};
+use crate::model::{CheckKind, Fault, Model, Report, RuleReport};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use std::time::Instant;
@@ -1660,65 +1660,55 @@ fn apply(
         contexts,
         time(model, state),
     )? {
-        Err(rejection) => {
+        Err(rejection) | Ok(rejection @ Value::Obj(_)) => {
             came(model, Some(aggregate), tag, Kind::Rejects, &rejection);
             sample(model, kind("rejects"), || {
                 decided_as("rejected", rejection.json(names), None)
             });
+            look(
+                model,
+                (aggregate, Some(&id)),
+                (&current, &current),
+                command,
+                &[],
+                Some(&rejection),
+                (contexts, now),
+            );
             return Ok(Outcome::Rejected(rejection));
         }
         Ok(Value::Arr(events)) => events,
-        // A rejection is returned, not thrown: nothing is recorded.
-        Ok(rejection @ Value::Obj(_)) => {
-            came(model, Some(aggregate), tag, Kind::Rejects, &rejection);
-            sample(model, kind("rejects"), || {
-                decided_as("rejected", rejection.json(names), None)
-            });
-            return Ok(Outcome::Rejected(rejection));
-        }
         Ok(_) => {
             return Err(no(
                 "decide gives something that is no list of events and no rejection",
             ));
         }
     };
-    let recorded = serde_json::Value::Array(events.iter().map(|event| event.json(names)).collect());
-    if events.is_empty() {
-        sample(model, kind("records"), || {
-            decided_as("recorded", recorded.clone(), Some(&current))
-        });
-    }
-    if !events.is_empty() {
+    let after = if events.is_empty() {
+        &current
+    } else {
         commit(model, state, aggregate, &id, &events)?;
-        if let Ok(at) = state
-            .instances
-            .binary_search_by(|one| (one.aggregate, &*one.id).cmp(&(aggregate, &*id)))
-        {
-            let after = state.instances[at].state.clone();
-            sample(model, kind("records"), || {
-                decided_as("recorded", recorded, Some(&after))
-            });
-        }
         for event in events.iter() {
             came(model, Some(aggregate), tag, Kind::Records, event);
         }
-        if !model.checks.is_empty()
-            && let Ok(at) = state
-                .instances
-                .binary_search_by(|one| (one.aggregate, &*one.id).cmp(&(aggregate, &*id)))
-        {
-            let after = state.instances[at].state.clone();
-            look(
-                model,
-                (aggregate, Some(&state.instances[at].id)),
-                &current,
-                &after,
-                command,
-                &events,
-                (contexts, time(model, state)),
-            );
-        }
-    }
+        let at = state
+            .instances
+            .binary_search_by(|one| (one.aggregate, &*one.id).cmp(&(aggregate, &*id)))
+            .map_err(|_| no("the instance that recorded the events is missing"))?;
+        &state.instances[at].state
+    };
+    sample(model, kind("records"), || {
+        let recorded = serde_json::Value::Array(events.iter().map(|event| event.json(names)).collect());
+        decided_as("recorded", recorded, Some(after))
+    });
+    look(
+        model,
+        (aggregate, Some(&id)),
+        (&current, after),
+        command,
+        &events,
+        None,
+        (contexts, time(model, state)),
+    );
     Ok(Outcome::Accepted)
 }
 
@@ -1847,11 +1837,12 @@ fn apply_decision(
             for (at, check) in model.checks.iter().enumerate() {
                 if check.of != *aggregate
                     || (check.lifted.is_some() || check.helper)
-                    || (check.transition && !wrote)
+                    || check.kind == CheckKind::Outcome
+                    || (check.kind == CheckKind::Transition && !wrote)
                 {
                     continue;
                 }
-                let given = if check.transition {
+                let given = if check.kind == CheckKind::Transition {
                     object(vec![
                         (names.met("before"), before[slot].1.clone()),
                         (names.met("after"), held.clone()),
@@ -1865,7 +1856,15 @@ fn apply_decision(
                 match decided(model, &check.rule, vec![given], contexts, time(model, state)) {
                     Ok(Ok(kept)) if !kept.truthy() => {
                         let id = Arc::from(&*ids[slot]);
-                        blame(at, Some(&id), &before[slot].1, &held, Some(command), &on(slot));
+                        blame(
+                            at,
+                            Some(&id),
+                            &before[slot].1,
+                            &held,
+                            Some(command),
+                            &on(slot),
+                            None,
+                        );
                     }
                     Err(stop) => unran(model, &check.name, &stop),
                     _ => {}
@@ -1876,10 +1875,10 @@ fn apply_decision(
         look(
             model,
             (decision.name, None),
-            &object(before),
-            &object(after),
+            (&object(before), &object(after)),
             command,
             &all,
+            None,
             (contexts, time(model, state)),
         );
     }
@@ -2157,16 +2156,15 @@ pub(super) fn unran_notes() -> Vec<String> {
         .collect()
 }
 
-/// Look at each rule an aggregate declares of itself, on what one of its instances just recorded.
-/// Hold what `of` declares to one step: its rules of a state to the state after, and its
-/// rules of a change to the state before and after, the command, and the events it recorded.
+/// A decision has only transitions. An aggregate also declares rules on the
+/// result of each command, including an empty success and a refusal.
 fn look(
     model: &Model,
     (of, id): (Sym, Option<&Arc<str>>),
-    before: &Value,
-    after: &Value,
+    (before, after): (&Value, &Value),
     command: &Value,
     events: &[Value],
+    rejection: Option<&Value>,
     (contexts, now): (&[(Sym, Value)], f64),
 ) {
     let names = &model.program.names;
@@ -2174,37 +2172,59 @@ fn look(
         .checks
         .iter()
         .enumerate()
-        .filter(|(_, check)| check.of == of && (check.lifted.is_none() && !check.helper))
+        .filter(|(_, check)| check.of == of && check.lifted.is_none() && !check.helper)
     {
-        let given = if check.transition {
-            object(vec![
+        if events.is_empty() && check.kind != CheckKind::Outcome {
+            continue;
+        }
+        let given = if check.kind == CheckKind::State {
+            after.clone()
+        } else {
+            let mut fields = vec![
                 (names.met("before"), before.clone()),
                 (names.met("after"), after.clone()),
                 (names.met("command"), command.clone()),
                 (names.met("events"), Value::Arr(Arc::new(events.to_vec()))),
-            ])
-        } else {
-            after.clone()
+            ];
+            if check.kind == CheckKind::Outcome {
+                fields.push((names.met("rejection"), rejection.cloned().unwrap_or(Value::Undef)));
+            }
+            object(fields)
         };
         // A rule the engine does not run is not passed off as broken, nor as checked.
         let ran = decided(model, &check.rule, vec![given], contexts, now);
         if let Ok(Ok(held)) = &ran {
-            sample(model, format!("rule {} {}", check.name, held.truthy()), || {
-                serde_json::json!({
-                    "kind": "rule",
-                    "rule": check.name,
-                    "aggregate": names.text(of),
-                    "transition": check.transition,
-                    "before": before.json(names),
-                    "after": after.json(names),
-                    "command": command.json(names),
-                    "events": events.iter().map(|event| event.json(names)).collect::<Vec<_>>(),
-                    "held": held.truthy(),
-                })
-            });
+            let result = if check.kind != CheckKind::Outcome {
+                ""
+            } else if rejection.is_some() {
+                " refusal"
+            } else if events.is_empty() {
+                " no-op"
+            } else {
+                " write"
+            };
+            sample(
+                model,
+                format!("rule {} {}{result}", check.name, held.truthy()),
+                || {
+                    serde_json::json!({
+                        "kind": "rule",
+                        "rule": check.name,
+                        "aggregate": names.text(of),
+                        "transition": check.kind == CheckKind::Transition,
+                        "outcome": check.kind == CheckKind::Outcome,
+                        "rejection": rejection.map(|one| one.json(names)),
+                        "before": before.json(names),
+                        "after": after.json(names),
+                        "command": command.json(names),
+                        "events": events.iter().map(|event| event.json(names)).collect::<Vec<_>>(),
+                        "held": held.truthy(),
+                    })
+                },
+            );
         }
         match ran {
-            Ok(Ok(held)) if !held.truthy() => blame(at, id, before, after, Some(command), events),
+            Ok(Ok(held)) if !held.truthy() => blame(at, id, before, after, Some(command), events, rejection),
             Err(stop) => unran(model, &check.name, &stop),
             _ => {}
         }
@@ -2219,6 +2239,7 @@ fn blame(
     after: &Value,
     command: Option<&Value>,
     events: &[Value],
+    rejection: Option<&Value>,
 ) {
     let fault = Fault::Step {
         id: id.cloned(),
@@ -2226,6 +2247,7 @@ fn blame(
         after: after.clone(),
         command: command.cloned(),
         events: events.to_vec(),
+        rejection: rejection.cloned(),
     };
     BROKE.with(|broke| broke.borrow_mut().push((rule, fault)));
 }
@@ -2791,11 +2813,7 @@ impl<'m> Search<'m> {
                     .map(|((check, at), fault)| RuleReport {
                         fault: fault.clone(),
                         name: check.name.clone(),
-                        kind: if check.transition {
-                            "transition"
-                        } else {
-                            "aggregate"
-                        },
+                        kind: check.kind.name(),
                         standing: if at.is_some() {
                             "broken"
                         } else if was_unran(&check.name) {
@@ -3055,7 +3073,9 @@ impl Search<'_> {
                     To::Decision(at) => apply_decision(model, &mut next, *at, command, contexts),
                 };
                 match applied {
-                    Ok(Outcome::Rejected(_)) => {
+                    // A broken refusal has a trace even though it reaches the same
+                    // state. The search keeps a new fault before deduplicating states.
+                    Ok(Outcome::Rejected(_)) if BROKE.with(|broke| broke.borrow().is_empty()) => {
                         if model.reach {
                             refused(&mut out, &Arc::from(format!("{label}{who}")));
                         }
@@ -3240,7 +3260,7 @@ impl Search<'_> {
                             // What the aggregate says of each of its states holds of what is left.
                             for (rule, check) in model.checks.iter().enumerate() {
                                 if check.of != instance.aggregate
-                                    || check.transition
+                                    || check.kind != CheckKind::State
                                     || check.lifted.is_some()
                                     || check.helper
                                 {
@@ -3248,9 +3268,15 @@ impl Search<'_> {
                                 }
                                 match decided(model, &check.rule, vec![held.clone()], &[], time(model, state))
                                 {
-                                    Ok(Ok(kept)) if !kept.truthy() => {
-                                        blame(rule, Some(&instance.id), &instance.state, &held, None, &events)
-                                    }
+                                    Ok(Ok(kept)) if !kept.truthy() => blame(
+                                        rule,
+                                        Some(&instance.id),
+                                        &instance.state,
+                                        &held,
+                                        None,
+                                        &events,
+                                        None,
+                                    ),
                                     Err(stop) => unran(model, &check.name, &stop),
                                     _ => {}
                                 }

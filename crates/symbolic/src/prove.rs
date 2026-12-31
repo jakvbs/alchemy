@@ -19,7 +19,7 @@ use crate::eval::{Program, binary};
 use crate::ir::*;
 use crate::lists::{self, Base, Lists, What};
 use crate::lower::Kind;
-use crate::model::{Aggregate, Model, Telling, Type};
+use crate::model::{Aggregate, CheckKind, Model, Telling, Type};
 use std::io::Write;
 use std::process::{Command as Process, Stdio};
 use std::sync::Arc;
@@ -327,7 +327,7 @@ enum SOp {
     Map(S),
     FlatMap(S),
     As(S),
-    CatchTag(Vec<String>, S),
+    CatchTag(Vec<String>, S, Option<S>),
     CatchAll(S),
     /// What undoes the step if the saga fails after it.
     Compensate(S),
@@ -595,8 +595,8 @@ struct Run<'m> {
     /// The rules asked are an aggregate's own, of one state: the ways through one are put
     /// together as one value.
     fold: bool,
-    /// The class of the rejection a handler last failed with.
-    rejected: Option<Sym>,
+    /// The rejection a handler last failed with, including any symbolic fields.
+    rejected: Option<S>,
     /// The rows of the views a step is on, and what the step gave each projection.
     rows: Option<Folded>,
     /// The model a rule is being given is the one after the step.
@@ -2360,7 +2360,10 @@ impl<'m> Run<'m> {
                                             .collect(),
                                         _ => return Err(gave_up()),
                                     };
-                                    SOp::CatchTag(tags, args.next().ok_or_else(gave_up)?)
+                                    let handler = args.next().ok_or_else(gave_up)?;
+                                    let otherwise =
+                                        args.next().filter(|value| !matches!(value, S::Val(Value::Undef)));
+                                    SOp::CatchTag(tags, handler, otherwise)
                                 }
                                 _ => SOp::CatchAll(first),
                             })))
@@ -2653,6 +2656,37 @@ impl<'m> Run<'m> {
         self.call(&case, vec![value], line)
     }
 
+    /// A symbolic send can name the refusal without knowing its fields. A
+    /// handler taking an argument must not see those fields as undefined.
+    fn refusal_argument(&self, class: Sym, handler: &S) -> P<S> {
+        let just_tag = self
+            .program
+            .module
+            .classes
+            .get(&class)
+            .and_then(|declared| declared.order.as_ref())
+            .is_some_and(Vec::is_empty);
+        if !just_tag {
+            let function = match handler {
+                S::Fn(function, _) => function,
+                S::Val(Value::Fn(closure)) => &closure.function,
+                _ => return Err(gave_up()),
+            };
+            if !function.params.is_empty() || function.rest.is_some() {
+                return Err(gave_up());
+            }
+        }
+        Ok(S::Val(self.program.make(class, None)))
+    }
+
+    fn rejection_class(&self) -> Option<Sym> {
+        match self.rejected.as_ref()? {
+            S::Obj(obj) => obj.class,
+            S::Val(Value::Obj(obj)) => obj.class,
+            _ => None,
+        }
+    }
+
     /// Run an effect: what `yield*` gives. A rejection yielded, or an effect that fails,
     /// ends the handler with nothing recorded.
     fn perform(&mut self, effect: S) -> P<S> {
@@ -2671,11 +2705,11 @@ impl<'m> Run<'m> {
                 Ok(S::Val(Value::Undef))
             }
             S::Obj(obj) if rejects(obj.class) => {
-                self.rejected = obj.class;
+                self.rejected = Some(S::Obj(obj));
                 Err(No::Rejected)
             }
             S::Val(Value::Obj(obj)) if rejects(obj.class) => {
-                self.rejected = obj.class;
+                self.rejected = Some(S::Val(Value::Obj(obj)));
                 Err(No::Rejected)
             }
             S::Val(Value::Lib(inner)) => match &*inner {
@@ -2697,10 +2731,7 @@ impl<'m> Run<'m> {
                 }
                 Lib::Effect(Effect::Succeed(value)) => Ok(S::Val(value.clone())),
                 Lib::Effect(Effect::Fail(failed)) => {
-                    self.rejected = match failed {
-                        Value::Obj(obj) => obj.class,
-                        _ => None,
-                    };
+                    self.rejected = Some(S::Val(failed.clone()));
                     Err(No::Rejected)
                 }
                 Lib::Effect(Effect::Gen { closure, args }) => {
@@ -2851,7 +2882,7 @@ impl<'m> Run<'m> {
         let failed = match &ran {
             Ok(_) => None,
             Err(No::Refused(class)) => Some(*class),
-            Err(No::Rejected) => Some(self.rejected.ok_or_else(gave_up)?),
+            Err(No::Rejected) => Some(self.rejection_class().ok_or_else(gave_up)?),
             Err(No::Wait) => return Ok(false),
             Err(No::Stop) => return Err(No::Stop),
             Err(No::Unproved) => return Err(gave_up()),
@@ -3309,22 +3340,44 @@ impl<'m> Run<'m> {
                                 effect => after(self, effect.clone()),
                             },
                             (SOp::As(value), Ok(_)) => Ok(value.clone()),
-                            (SOp::CatchTag(tags, handler), Err(No::Refused(class))) => {
-                                let tag = program
-                                    .module
-                                    .classes
-                                    .get(&class)
-                                    .map(|declared| program.names.text(declared.tag));
-                                if tag.is_some_and(|tag| tags.iter().any(|one| one == tag)) {
-                                    let made =
-                                        self.call(handler, vec![S::Val(program.make(class, None))], 0)?;
+                            // A send may only describe the class of its refusal. A yielded
+                            // failure also carries the fields the handler can read.
+                            (
+                                SOp::CatchTag(tags, handler, otherwise),
+                                Err(stopped @ (No::Refused(_) | No::Rejected)),
+                            ) => {
+                                let tag = match &stopped {
+                                    No::Refused(class) => {
+                                        let tag = program.module.classes.get(class).ok_or_else(gave_up)?.tag;
+                                        Arc::from(program.names.text(tag))
+                                    }
+                                    _ => {
+                                        let error = self.rejected.as_ref().ok_or_else(gave_up)?;
+                                        let S::Val(Value::Str(tag)) = self.member(error, program.tag)? else {
+                                            return Err(gave_up());
+                                        };
+                                        tag
+                                    }
+                                };
+                                let chosen = if tags.iter().any(|one| one == &*tag) {
+                                    Some(handler)
+                                } else {
+                                    otherwise.as_ref()
+                                };
+                                if let Some(chosen) = chosen {
+                                    let error = match stopped {
+                                        No::Refused(class) => self.refusal_argument(class, chosen)?,
+                                        _ => self.rejected.take().ok_or_else(gave_up)?,
+                                    };
+                                    let made = self.call(chosen, vec![error], 0)?;
                                     after(self, made)
                                 } else {
-                                    Err(No::Refused(class))
+                                    Err(stopped)
                                 }
                             }
                             (SOp::CatchAll(handler), Err(No::Refused(class))) => {
-                                let made = self.call(handler, vec![S::Val(program.make(class, None))], 0)?;
+                                let error = self.refusal_argument(class, handler)?;
+                                let made = self.call(handler, vec![error], 0)?;
                                 after(self, made)
                             }
                             (_, other) => other,
@@ -4561,6 +4614,27 @@ impl<'m> Run<'m> {
         }
     }
 
+    /// Interpret a return or a yielded rejection the same way for induction and TLA.
+    fn command_result(&mut self, decided: S) -> P<(Vec<S>, Option<S>)> {
+        let program = self.program;
+        let decided = match decided {
+            effect @ (S::Effect(..) | S::Eff(..) | S::Val(Value::Lib(_))) => self.perform(effect),
+            value => Ok(value),
+        };
+        // A refusal is a result too. Retain the whole object: two refusals of the
+        // same class need not say the same thing about the command.
+        let rejects = |class: Option<Sym>| class.is_some_and(|class| program.kind(class) == Kind::Rejection);
+        Ok(match decided {
+            Ok(S::Arr(events)) => (events.to_vec(), None),
+            Ok(S::Val(Value::Arr(events))) => (events.iter().cloned().map(S::Val).collect(), None),
+            Ok(S::Obj(obj)) if rejects(obj.class) => (Vec::new(), Some(S::Obj(obj))),
+            Ok(S::Val(Value::Obj(obj))) if rejects(obj.class) => (Vec::new(), Some(S::Val(Value::Obj(obj)))),
+            Err(No::Rejected) => (Vec::new(), Some(self.rejected.take().ok_or_else(gave_up)?)),
+            Err(other) => return Err(other),
+            Ok(_) => return Err(gave_up()),
+        })
+    }
+
     /// One way through one command: what the solver is asked of each of the aggregate's rules.
     /// `assumed` are the rules taken as holding of the state the command finds.
     fn way(
@@ -4592,6 +4666,15 @@ impl<'m> Run<'m> {
         let given = self.outside(input, "command")?;
         let sent = self.construct(command.class, Some(given))?;
         let Some(decide) = aggregate.decide.get(command.tag) else {
+            // A handler missing from the source is no proof of its outcomes.
+            if self
+                .model
+                .checks
+                .iter()
+                .any(|check| check.of == aggregate.name && check.kind == CheckKind::Outcome)
+            {
+                return Err(gave_up());
+            }
             return Ok(());
         };
         let now = self.name("now");
@@ -4608,24 +4691,18 @@ impl<'m> Run<'m> {
             vec![before.clone(), sent.clone(), given],
             0,
         )?;
-        // A handler written as an effect is run: one that fails with a rejection records nothing.
-        let decided = match decided {
-            effect @ (S::Effect(..) | S::Val(Value::Lib(_))) => match self.perform(effect) {
-                Err(No::Rejected) => return Ok(()),
-                made => made?,
-            },
-            value => value,
-        };
-        let rejects = |class: Option<Sym>| class.is_some_and(|class| program.kind(class) == Kind::Rejection);
-        let events: Vec<S> = match &decided {
-            S::Arr(events) => events.to_vec(),
-            S::Val(Value::Arr(events)) => events.iter().cloned().map(S::Val).collect(),
-            // A rejection records nothing: the state stays as it was.
-            S::Obj(obj) if rejects(obj.class) => return Ok(()),
-            S::Val(Value::Obj(obj)) if rejects(obj.class) => return Ok(()),
-            _ => return Err(gave_up()),
-        };
+        let (events, rejection) = self.command_result(decided)?;
         if events.is_empty() {
+            if self.steps.is_none() {
+                self.command_rules(
+                    aggregate.name,
+                    (&before, &before),
+                    &sent,
+                    (&events, rejection.as_ref()),
+                    &[],
+                    queries,
+                )?;
+            }
             return Ok(());
         }
         let mut after = before.clone();
@@ -4679,42 +4756,14 @@ impl<'m> Run<'m> {
             }
             return Ok(());
         }
-        let asked: Vec<usize> = (0..self.model.checks.len())
-            .filter(|at| {
-                let check = &self.model.checks[*at];
-                check.of == aggregate.name && (check.transition || assumed.contains(at))
-            })
-            .collect();
-        // The way taken, as a report says it: what it records.
-        let mut recorded: Vec<String> = Vec::new();
-        for event in &events {
-            if let Ok(S::Val(Value::Str(tag))) = self.member(event, program.tag) {
-                recorded.push(tag.to_string());
-            }
-        }
-        let first = queries.len();
-        for at in asked {
-            let check = &self.model.checks[at];
-            let given = if check.transition {
-                S::Obj(Arc::new(SObj {
-                    class: None,
-                    fields: vec![
-                        (names.met("before"), before.clone()),
-                        (names.met("after"), after.clone()),
-                        (names.met("command"), sent.clone()),
-                        (names.met("events"), S::Arr(Arc::new(events.clone()))),
-                    ],
-                }))
-            } else {
-                after.clone()
-            };
-            self.ask_held(at, &check.rule, vec![given], queries)?;
-        }
-        if !recorded.is_empty() {
-            for query in &mut queries[first..] {
-                query.way = Some(format!("records {}", recorded.join(", ")));
-            }
-        }
+        self.command_rules(
+            aggregate.name,
+            (&before, &after),
+            &sent,
+            (&events, None),
+            assumed,
+            queries,
+        )?;
         if self.given.related.iter().any(|at| {
             self.model.relations[*at]
                 .over
@@ -4723,6 +4772,71 @@ impl<'m> Run<'m> {
         }) {
             let id = self.call(&S::Val(aggregate.key_of.clone()), vec![sent.clone()], 0)?;
             self.relate(&[(aggregate.name, id, before, after)], queries)?;
+        }
+        Ok(())
+    }
+
+    /// One obligation per applicable rule and path. An empty result has no
+    /// transition, and its state already satisfies the invariants by assumption.
+    fn command_rules(
+        &mut self,
+        of: Sym,
+        (before, after): (&S, &S),
+        sent: &S,
+        (events, rejection): (&[S], Option<&S>),
+        assumed: &[usize],
+        queries: &mut Vec<Query>,
+    ) -> P<()> {
+        let program = self.program;
+        let names = &program.names;
+        let first = queries.len();
+        for (at, check) in self.model.checks.iter().enumerate() {
+            if check.of != of {
+                continue;
+            }
+            let given = match check.kind {
+                CheckKind::State if !assumed.contains(&at) => continue,
+                CheckKind::State => after.clone(),
+                CheckKind::Transition if events.is_empty() => continue,
+                CheckKind::Transition | CheckKind::Outcome => {
+                    let mut fields = vec![
+                        (names.met("before"), before.clone()),
+                        (names.met("after"), after.clone()),
+                        (names.met("command"), sent.clone()),
+                        (names.met("events"), S::Arr(Arc::new(events.to_vec()))),
+                    ];
+                    if check.kind == CheckKind::Outcome {
+                        fields.push((
+                            names.met("rejection"),
+                            rejection.cloned().unwrap_or(S::Val(Value::Undef)),
+                        ));
+                    }
+                    S::Obj(Arc::new(SObj { class: None, fields }))
+                }
+            };
+            self.ask_held(at, &check.rule, vec![given], queries)?;
+        }
+        if first == queries.len() {
+            return Ok(());
+        }
+        let way = if let Some(reason) = rejection {
+            match self.member(reason, program.tag) {
+                Ok(S::Val(Value::Str(tag))) => format!("rejects {tag}"),
+                _ => "rejects".to_string(),
+            }
+        } else if events.is_empty() {
+            "records nothing".to_string()
+        } else {
+            let mut recorded = Vec::new();
+            for event in events {
+                if let Ok(S::Val(Value::Str(tag))) = self.member(event, program.tag) {
+                    recorded.push(tag.to_string());
+                }
+            }
+            format!("records {}", recorded.join(", "))
+        };
+        for query in &mut queries[first..] {
+            query.way = Some(way.clone());
         }
         Ok(())
     }
@@ -9128,7 +9242,7 @@ impl Run<'_> {
         self.chain = chain;
         let rejects = |class: Option<Sym>| class.is_some_and(|class| program.kind(class) == Kind::Rejection);
         let events: Vec<S> = match decided {
-            Err(No::Rejected) => return Ok(Err(Some(self.rejected.ok_or_else(gave_up)?))),
+            Err(No::Rejected) => return Ok(Err(Some(self.rejection_class().ok_or_else(gave_up)?))),
             Err(other) => return Err(other),
             Ok(S::Arr(events)) => events.to_vec(),
             Ok(S::Val(Value::Arr(events))) => events.iter().cloned().map(S::Val).collect(),
@@ -10906,7 +11020,7 @@ fn settled(model: &Model, provable: &[bool], assumed: &[usize], solver: &str, sk
     };
     let mut proved = Vec::new();
     for (at, check) in model.checks.iter().enumerate() {
-        if skip[at] || check.lifted.is_none() || check.transition || check.helper {
+        if skip[at] || check.lifted.is_none() || check.kind != CheckKind::State || check.helper {
             continue;
         }
         let Some(aggregate) = model.aggregates.iter().find(|one| one.name == check.of) else {
@@ -11468,7 +11582,7 @@ fn settled_by_kind(
     };
     let mut proved = Vec::new();
     for (at, check) in model.checks.iter().enumerate() {
-        if skip[at] || check.lifted.is_none() || check.transition || check.helper {
+        if skip[at] || check.lifted.is_none() || check.kind != CheckKind::State || check.helper {
             continue;
         }
         let Some(aggregate) = model.aggregates.iter().find(|one| one.name == check.of) else {
@@ -13682,7 +13796,7 @@ impl Run<'_> {
                     continue;
                 }
                 for (at, check) in model.checks.iter().enumerate() {
-                    if check.of != defined.name || !check.transition {
+                    if check.of != defined.name || check.kind != CheckKind::Transition {
                         continue;
                     }
                     let given = S::Obj(Arc::new(SObj {
@@ -15437,9 +15551,11 @@ pub fn small_fault(fault: &crate::model::Fault) -> bool {
             after,
             command,
             events,
+            rejection,
             ..
         } => [before, after]
             .into_iter()
+            .chain(rejection)
             .chain(command)
             .chain(events)
             .all(small),
@@ -15778,7 +15894,7 @@ fn proved_of(model: &Model, solver: &str) -> (Vec<usize>, Vec<usize>, Vec<bool>,
             let Some(aggregate) = place(check.of).filter(|at| provable[*at]) else {
                 return false;
             };
-            if check.transition {
+            if check.kind != CheckKind::State {
                 return false;
             }
             let held = program.call(
@@ -16319,7 +16435,9 @@ fn proved_of(model: &Model, solver: &str) -> (Vec<usize>, Vec<usize>, Vec<bool>,
                 let mut proved = assumed;
                 proved.extend((0..model.checks.len()).filter(|at| {
                     let check = &model.checks[*at];
-                    check.transition && place(check.of).is_some_and(|at| provable[at]) && kept(*at)
+                    check.kind != CheckKind::State
+                        && place(check.of).is_some_and(|at| provable[at])
+                        && kept(*at)
                 }));
                 return (proved, related, provable, taken);
             }
@@ -16455,7 +16573,7 @@ fn kept_by_what_is_found(
                 let check = &model.checks[*at];
                 check.of == aggregate.name
                     && !without.contains(at)
-                    && !check.transition
+                    && check.kind == CheckKind::State
                     && !check.helper
                     && check.lifted.is_none()
                     && !proved.get(*at).copied().unwrap_or(false)
@@ -17018,56 +17136,20 @@ pub fn moves(
                 let fields = vec![(program.names.met(key), Value::Num(AT))];
                 S::Val(Value::Obj(Arc::new(Obj { class: None, fields })))
             };
-            // A way the command is not taken on: what it is guarded by, and how it ended.
-            let other = |run: &Run, guard: &[String], way: Way| Move {
-                aggregate: aggregate.name,
-                id: id.clone(),
-                label: label.to_string(),
-                guard: guard.iter().chain(run.path.iter()).cloned().collect(),
-                after: Tree::Rec(Vec::new()),
-                kept: Vec::new(),
-                way,
-                events: Some(Vec::new()),
-            };
             run.rejected = None;
             let decided = run.call(
                 &S::Val(decide.clone()),
                 vec![before.clone(), S::Val(command.clone()), clock("now")],
                 0,
             )?;
-            let decided = match decided {
-                effect @ (S::Effect(..) | S::Val(Value::Lib(_))) => match run.perform(effect) {
-                    Err(No::Rejected) => {
-                        let refused = other(run, &guard, Way::Refused(run.rejected));
-                        made.push(refused);
-                        return Ok(());
-                    }
-                    made => made?,
-                },
-                value => value,
+            let (events, rejection) = run.command_result(decided)?;
+            let way = match &rejection {
+                Some(S::Obj(obj)) => Way::Refused(obj.class),
+                Some(S::Val(Value::Obj(obj))) => Way::Refused(obj.class),
+                Some(_) => Way::Refused(None),
+                None if events.is_empty() => Way::Nothing,
+                None => Way::Taken,
             };
-            let rejects =
-                |class: Option<Sym>| class.is_some_and(|class| program.kind(class) == Kind::Rejection);
-            let events: Vec<S> = match &decided {
-                S::Arr(events) => events.to_vec(),
-                S::Val(Value::Arr(events)) => events.iter().cloned().map(S::Val).collect(),
-                S::Obj(obj) if rejects(obj.class) => {
-                    let refused = other(run, &guard, Way::Refused(obj.class));
-                    made.push(refused);
-                    return Ok(());
-                }
-                S::Val(Value::Obj(obj)) if rejects(obj.class) => {
-                    let refused = other(run, &guard, Way::Refused(obj.class));
-                    made.push(refused);
-                    return Ok(());
-                }
-                _ => return Err(gave_up()),
-            };
-            if events.is_empty() {
-                let nothing = other(run, &guard, Way::Nothing);
-                made.push(nothing);
-                return Ok(());
-            }
             let mut after = before.clone();
             for event in &events {
                 let tag = match run.member(event, program.tag)? {
@@ -17086,12 +17168,22 @@ pub fn moves(
             }
             let mut kept = Vec::new();
             for at in changes {
-                let fields = vec![
+                let kind = model.checks[*at].kind;
+                if events.is_empty() && kind != CheckKind::Outcome {
+                    continue;
+                }
+                let mut fields = vec![
                     (program.names.met("before"), before.clone()),
                     (program.names.met("after"), after.clone()),
                     (program.names.met("command"), S::Val(command.clone())),
                     (program.names.met("events"), S::Arr(Arc::new(events.clone()))),
                 ];
+                if kind == CheckKind::Outcome {
+                    fields.push((
+                        program.names.met("rejection"),
+                        rejection.clone().unwrap_or(S::Val(Value::Undef)),
+                    ));
+                }
                 let given = S::Obj(Arc::new(SObj { class: None, fields }));
                 let held = run.held(&model.checks[*at].rule, vec![given])?;
                 match run.truth(&held) {
@@ -17106,9 +17198,13 @@ pub fn moves(
                 id: id.clone(),
                 label: label.to_string(),
                 guard,
-                after: run.tree(&after)?,
+                after: if way == Way::Taken {
+                    run.tree(&after)?
+                } else {
+                    Tree::Rec(Vec::new())
+                },
                 kept,
-                way: Way::Taken,
+                way,
                 events: events.iter().map(|event| run.whole(event)).collect(),
             });
             Ok(())

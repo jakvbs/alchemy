@@ -656,7 +656,7 @@ pub enum Op {
     Same,
     As(Value),
     Ignore,
-    CatchTag(Vec<Sym>, Value),
+    CatchTag(Vec<Arc<str>>, Value, Option<Value>),
     CatchAll(Value),
     /// `Effect.result`: how it ended, as a value.
     Result,

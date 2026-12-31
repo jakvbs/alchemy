@@ -283,11 +283,19 @@ export interface Rule {
    * once nothing is scheduled either. Both are the model's, and are named as
    * it names them. `aggregate` is an aggregate's own invariant and
    * `transition` an aggregate's or a decision's: they hold wherever an
-   * instance records, and are named `Account.NeverOverdrawn`. `relation` is
+   * instance records. An `outcome` holds on every result of the aggregate's own
+   * commands, including no-ops and refusals. `relation` is
    * one of the model's, and holds of every choice of instances in every
    * model reached. `sometimes` is what the model says can happen.
    */
-  readonly kind: "invariant" | "eventually" | "sometimes" | "relation" | "aggregate" | "transition";
+  readonly kind:
+    | "invariant"
+    | "eventually"
+    | "sometimes"
+    | "relation"
+    | "aggregate"
+    | "transition"
+    | "outcome";
   /**
    * `skipped` where the engine asked did not look at it. Otherwise
    * `broken`, with a sequence that breaks it, or `checked`: it held in every
@@ -381,6 +389,8 @@ export interface Why extends Example {
    * instance and view it is given, under its name and id: `Room room-1`.
    */
   readonly after?: Readonly<Record<string, unknown>>;
+  /** What a command was refused with, where an outcome rule was broken. */
+  readonly rejection?: Readonly<Record<string, unknown>>;
   /** For `broken`, the instance that took the last command, by its id. */
   readonly id?: string;
   /** For `broken`, where the rule is written, and its text where it is one expression. */
@@ -479,6 +489,8 @@ export type Fix =
   | { readonly fix: "solver" }
   /** Have `by` refuse `command` where it breaks the rule: `at` is where it is decided. */
   | { readonly fix: "refuse"; readonly command: string; readonly by: string; readonly at?: At }
+  /** Change the result of the command, including whether it records anything or is refused. */
+  | { readonly fix: "decide"; readonly command: string; readonly by: string; readonly at?: At }
   /** Change what happens at `step`, which no caller sent: a reaction, or time passing. */
   | { readonly fix: "react"; readonly step: string }
   /** Add what is missing: nothing is left to react, and an `eventually` rule is still false. */
@@ -1375,6 +1387,8 @@ export const request = (model: Model.Any, options: Options, kept?: string) => {
   return {
     source: typeof options.source === "string" ? options.source : fileURLToPath(options.source),
     model: definitions.modelName,
+    effectVersion: (createRequire(import.meta.url)("effect/package.json") as { version: string })
+      .version,
     depth: options.depth === "any" ? ANY : (options.depth ?? (derive ? ANY : 2)),
     ...(derive ? { derive: true } : {}),
     ...(derive && options.depth === undefined ? { open: true } : {}),
@@ -1549,17 +1563,21 @@ export const check = Effect.fn(function* (
   model: Model.Any,
   options: Options,
 ): Effect.fn.Return<Report, NativeError> {
-  // The native protocol samples recorded steps only. Do not silently drop a rule.
-  const owner = model.definitions.aggregates.find(
-    (aggregate) => Object.keys(aggregate.definition.outcomes ?? {}).length > 0,
-  );
-  if (owner)
-    return yield* new NativeError({
-      reason: `${owner.aggregateName} declares outcomes. Use Verify.aggregate or Verify.replay to check them with Z3.`,
-    });
   const named = yield* setting("SYMBOLIC_BINARY");
   const kept = yield* setting("SYMBOLIC_CACHE");
-  return yield* run(model, options, named, kept);
+  const report = yield* run(model, options, named, kept);
+  // A binary predating outcomes, or a stale source file, can omit rules.
+  // Never accept a report that did not account for each declaration.
+  for (const aggregate of model.definitions.aggregates) {
+    for (const key of Object.keys(aggregate.definition.outcomes ?? {})) {
+      const name = `${aggregate.aggregateName}.${key}`;
+      if (!report.rules.some((rule) => rule.kind === "outcome" && rule.name === name))
+        return yield* new NativeError({
+          reason: `Missing outcome ${name}. Check the model source and rebuild the symbolic binary.`,
+        });
+    }
+  }
+  return report;
 });
 
 /** Start the engine, hand it the request, and read its report. */

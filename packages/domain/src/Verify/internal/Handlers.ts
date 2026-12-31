@@ -32,6 +32,8 @@ interface Ruled {
   readonly rule: string;
   readonly aggregate: string;
   readonly transition: boolean;
+  readonly outcome?: boolean;
+  readonly rejection?: unknown;
   readonly before: unknown;
   readonly after: unknown;
   readonly command: { readonly _tag: string };
@@ -56,6 +58,11 @@ interface AnAggregate {
     readonly state: Schema.Top;
     readonly commands: ReadonlyArray<{
       readonly tag: string;
+      readonly rejects?: ReadonlyArray<{
+        readonly tag?: string;
+        readonly name?: string;
+        new (input: unknown): { readonly _tag: string };
+      }>;
       new (input: unknown): { readonly _tag: string };
     }>;
     readonly events?: ReadonlyArray<{
@@ -64,6 +71,7 @@ interface AnAggregate {
     }>;
     readonly invariants?: Readonly<Record<string, (given: never) => boolean>>;
     readonly transitions?: Readonly<Record<string, (given: never) => boolean>>;
+    readonly outcomes?: Readonly<Record<string, (given: never) => boolean>>;
   };
 }
 
@@ -224,32 +232,44 @@ const again = (aggregate: AnAggregate, sample: Sample): Held<string | undefined>
         ? undefined
         : `given ${yield* written(revived(sample.command))} on ${yield* written(revived(sample.before))}: the code ${code}, and the engine read it as ${engine}`;
     }
-    const rules = sample.transition
-      ? aggregate.definition.transitions
-      : aggregate.definition.invariants;
+    const rules = sample.outcome
+      ? aggregate.definition.outcomes
+      : sample.transition
+        ? aggregate.definition.transitions
+        : aggregate.definition.invariants;
     const rule = rules?.[sample.rule.slice(sample.aggregate.length + 1)];
     if (rule === undefined) {
       return yield* Result.fail("the model declares no rule of that name on the aggregate");
     }
     const after = yield* read("the state after", sample.after);
-    const given = sample.transition
-      ? {
-          before: yield* read("the state before", sample.before),
-          after,
-          command: yield* commandOf(sample.command),
-          events: yield* Result.all(
-            sample.events.map((event) => {
-              const { _tag, ...input } = revived(event) as { readonly _tag: string };
-              const cls = aggregate.definition.events?.find(
-                (one) => (one.tag ?? (one as { readonly name?: string }).name) === _tag,
-              );
-              return cls === undefined
-                ? Result.fail(`the aggregate has no event ${_tag}`)
-                : ran("the event", () => new cls(input));
-            }),
-          ),
-        }
-      : after;
+    let rejection: { readonly _tag: string } | undefined;
+    if (sample.outcome && sample.rejection != null) {
+      const { _tag, ...input } = revived(sample.rejection) as { readonly _tag: string };
+      const command = aggregate.definition.commands.find((one) => one.tag === sample.command._tag);
+      const cls = command?.rejects?.find((one) => (one.tag ?? one.name) === _tag);
+      if (cls === undefined) return yield* Result.fail(`the command has no rejection ${_tag}`);
+      rejection = yield* ran("the rejection", () => new cls(input));
+    }
+    const given =
+      sample.transition || sample.outcome
+        ? {
+            ...(sample.outcome ? { rejection } : {}),
+            before: yield* read("the state before", sample.before),
+            after,
+            command: yield* commandOf(sample.command),
+            events: yield* Result.all(
+              sample.events.map((event) => {
+                const { _tag, ...input } = revived(event) as { readonly _tag: string };
+                const cls = aggregate.definition.events?.find(
+                  (one) => (one.tag ?? (one as { readonly name?: string }).name) === _tag,
+                );
+                return cls === undefined
+                  ? Result.fail(`the aggregate has no event ${_tag}`)
+                  : ran("the event", () => new cls(input));
+              }),
+            ),
+          }
+        : after;
     const held = yield* ran("the rule", () => Boolean(rule(given as never)));
     return held === sample.held
       ? undefined

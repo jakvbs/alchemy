@@ -5,9 +5,11 @@
 //! is not: a line `//= export map` stands where the function goes, and it is taken here
 //! from the `effect` that is installed, so none of the library is kept in this repository.
 //!
-//! `ports/effect.lock` names the one version the ports were written from. Another version
-//! is refused: a function may have changed, and each has to be read again
-//! (`pnpm --filter @alchemy.run/domain ports`).
+//! `ports/effect.lock` names each version the ports were read against. Another version is
+//! refused: a function may have changed, and each has to be read again
+//! (`pnpm --filter @alchemy.run/domain ports`). Where a version does something otherwise,
+//! `ports/<version>/<Module>.ts` writes those functions, and each takes the place of the
+//! port's function of the same name.
 //!
 //! A file of `contracts/` says what some functions of a module do, written for the prover:
 //! plain functions over plain values, with no more steps than what they mean. Each one takes
@@ -157,6 +159,46 @@ fn contracted(text: &str, own: &str) -> (String, Vec<String>) {
     (out, names)
 }
 
+/// A port as one version of `effect` has it: each function `own` writes stands where the
+/// port's function of that name stood.
+fn overlaid(port: &str, own: &str, at: &str) -> String {
+    assert!(
+        !own.lines()
+            .any(|line| line.starts_with("import ") || line.starts_with("//= ")),
+        "{at} may only declare functions: what they use is imported by the port"
+    );
+    let mut own = declared(own);
+    let mut out = String::with_capacity(port.len());
+    let mut skipping = false;
+    for line in port.lines() {
+        let name = line
+            .strip_prefix("//= ")
+            .map(|wanted| wanted.strip_prefix("export ").unwrap_or(wanted).trim())
+            .or_else(|| declares(line).map(|(_, name)| name));
+        if let Some(name) = name {
+            let lines = own.remove(plain(name));
+            skipping = lines.is_some();
+            for line in lines.unwrap_or_default() {
+                out.push_str(line);
+                out.push('\n');
+            }
+        } else if line.starts_with("import ") || line.starts_with("//") {
+            skipping = false;
+        }
+        if !skipping {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    let mut unplaced: Vec<&String> = own.keys().collect();
+    unplaced.sort();
+    assert!(
+        unplaced.is_empty(),
+        "{at} writes what the port does not: {unplaced:?}"
+    );
+    out
+}
+
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("cargo names the crate"));
     let ports = manifest.join("ports");
@@ -169,9 +211,12 @@ fn main() {
     let package = dist.parent().expect("dist is in a package").join("package.json");
     println!("cargo:rerun-if-changed={}", package.display());
 
-    // The one version the ports were written from.
+    // The versions the ports were read against.
     let lock = fs::read_to_string(ports.join("effect.lock")).expect("ports/effect.lock");
-    let wanted = lock.lines().next().unwrap_or("").trim();
+    let read: Vec<&str> = lock
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .collect();
     let installed = fs::read_to_string(&package).unwrap_or_default();
     let found = installed
         .split("\"version\"")
@@ -179,13 +224,15 @@ fn main() {
         .and_then(|rest| rest.split('"').nth(1))
         .unwrap_or("?");
     assert!(
-        found == wanted,
-        "the ports are written from effect {wanted}, and {} holds effect {found}: after an \
+        read.contains(&found),
+        "the ports are written from effect {}, and {} holds effect {found}: after an \
          upgrade, read again what `pnpm --filter @alchemy.run/domain ports --check` names, \
          and write the new version in crates/symbolic/ports/effect.lock",
+        read.join(" and "),
         dist.display()
     );
 
+    println!("cargo:rustc-env=SYMBOLIC_EFFECT_VERSION={found}");
     fs::create_dir_all(&prelude).expect("prelude/");
     let mut files: Vec<PathBuf> = fs::read_dir(&ports)
         .expect("ports/")
@@ -193,6 +240,15 @@ fn main() {
         .filter(|path| path.extension().is_some_and(|extension| extension == "ts"))
         .collect();
     files.sort();
+    // What this version does otherwise. A file for a module there is no port of is a mistake.
+    let versioned = ports.join(found);
+    for entry in fs::read_dir(&versioned).into_iter().flatten().flatten() {
+        assert!(
+            files.contains(&ports.join(entry.file_name())),
+            "{} is for no port",
+            entry.path().display()
+        );
+    }
     // Every function a contract writes, for the prover: it runs only these on what it
     // knows in part.
     let mut written_by_contracts: Vec<(String, String)> = Vec::new();
@@ -202,6 +258,12 @@ fn main() {
             .and_then(|stem| stem.to_str())
             .expect("a module's name");
         let port = fs::read_to_string(&file).expect("a port");
+        let own = versioned.join(format!("{module}.ts"));
+        let port = match fs::read_to_string(&own) {
+            Ok(text) => overlaid(&port, &text, &own.display().to_string()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => port,
+            Err(error) => panic!("{}: {error}", own.display()),
+        };
         // What a contract says a function does takes the place of the port's own.
         let contract = fs::read_to_string(manifest.join("contracts").join(format!("{module}.ts")))
             .map(|text| contracted(&text, module))
@@ -211,6 +273,9 @@ fn main() {
         let theirs = fs::read_to_string(dist.join(format!("{module}.js"))).unwrap_or_default();
         let theirs = declared(&theirs);
         let mut out = String::with_capacity(port.len() * 2);
+        // The version it is of, for `scripts/ports.ts`: an engine built from one version is
+        // not held to another.
+        out.push_str(&format!("// effect {found}\n"));
         let mut skipping = false;
         for line in port.lines() {
             // A function the contract writes: the port's lines for it are left out.

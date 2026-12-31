@@ -12,6 +12,7 @@ import {
   all,
   forEach,
   catch as catch_,
+  mapError,
   void as void_,
   die,
   exit,
@@ -66,17 +67,12 @@ export const match = dual(2, (self, options) =>
 export const matchEager = match;
 export const flip = (self) => matchEffect(self, { onFailure: succeed, onSuccess: fail });
 export const mapBoth = dual(2, (self, options) =>
-  matchEffect(self, {
-    onFailure: (e) => fail(options.onFailure(e)),
-    onSuccess: (a) => succeed(options.onSuccess(a)),
-  }),
+  mapError(map(self, options.onSuccess), options.onFailure),
 );
 export const mapBothEager = mapBoth;
 export const mapEager = dual(2, (self, f) => map(self, f));
 export const flatMapEager = dual(2, (self, f) => flatMap(self, f));
-export const mapErrorEager = dual(2, (self, f) =>
-  matchEffect(self, { onFailure: (e) => fail(f(e)), onSuccess: succeed }),
-);
+export const mapErrorEager = dual(2, (self, f) => mapError(self, f));
 export const catchEager = dual(2, (self, f) => catch_(self, f));
 export const option = (self) =>
   match(self, { onFailure: () => Option.none(), onSuccess: Option.some });
@@ -85,9 +81,7 @@ export const isFailure = (self) => match(self, { onFailure: () => true, onSucces
 export const ignoreCause = dual(first, (self) =>
   match(self, { onFailure: () => undefined, onSuccess: () => undefined }),
 );
-export const tapError = dual(2, (self, f) =>
-  matchEffect(self, { onFailure: (e) => flatMap(f(e), () => fail(e)), onSuccess: succeed }),
-);
+export const tapError = dual(2, (self, f) => tapCauseFilter(self, Cause.findError, (e) => f(e)));
 export const tapErrorTag = dual(3, (self, k, f) => {
   const predicate = Arr.isArray(k)
     ? (e) => Predicate.hasProperty(e, "_tag") && k.includes(e._tag)
@@ -95,21 +89,17 @@ export const tapErrorTag = dual(3, (self, k, f) => {
   return tapError(self, (error) => (predicate(error) ? f(error) : void_));
 });
 export const catchIf = dual(first, (self, predicate, f, orElse) =>
-  matchEffect(self, {
-    onFailure: (e) => (predicate(e) ? f(e) : orElse ? orElse(e) : fail(e)),
-    onSuccess: succeed,
-  }),
+  catchFilter(self, (e) => (predicate(e) ? Result.succeed(e) : Result.fail(e)), f, orElse),
 );
+// Of a cause with more than one failure the first says whether it is handled: where it is
+// not, the effect fails with the whole cause.
 export const catchFilter = dual(first, (self, filter, f, orElse) =>
-  matchEffect(self, {
-    onFailure: (e) => {
-      const kept = filter(e);
-      if (Result.isFailure(kept)) {
-        return orElse ? orElse(kept.failure) : fail(e);
-      }
-      return f(kept.success);
-    },
-    onSuccess: succeed,
+  catchCauseUnary(self, (cause) => {
+    const found = Cause.findError(cause);
+    if (Result.isFailure(found)) return failCause(cause);
+    const kept = filter(found.success);
+    if (Result.isSuccess(kept)) return f(kept.success);
+    return orElse ? orElse(kept.failure) : failCause(cause);
   }),
 );
 export const catchTags = dual(first, (self, cases, orElse) =>

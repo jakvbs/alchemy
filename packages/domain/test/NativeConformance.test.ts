@@ -156,6 +156,7 @@ const WITHIN: Readonly<Record<string, RegExp>> = {
 const EFFECT: Readonly<Record<string, string>> = {
   "4.2.0": "b16fde22dd9ade441a56c0b05006b171cf3a31a8",
   "4.2.2": "41ae3ce37fa43400c9ec758dfaaaa07ee7708e82",
+  "4.2.3": "b14c5049771a8e414342ed4fc1695066fe9554fc",
 };
 
 /** The modules of `effect` whose own tests the engine is held to: the ones it runs. */
@@ -445,7 +446,7 @@ it.effect(
         `effect ${version}: ${total.units} checks of its own tests Node says are so, ${total.run} of them run by the engine\n`,
       );
       expect(wrong, "another answer than the library's").toEqual([]);
-      written("effect-tests.json", tally);
+      written(`effect-tests/${version}.json`, tally);
     }).pipe(Effect.provide(NodeServices.layer)),
   1_800_000,
 );

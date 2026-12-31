@@ -9,7 +9,7 @@ More: [Verifying a model](https://alchemy.run/domain/verifying-models).
 A domain model is aggregates that decide commands and record events, with policies and sagas that react. Its **rules** are plain functions that must always return `true`:
 
 - An aggregate's `invariants` (of one state) and `transitions` (of a step that records events).
-- An aggregate's `outcomes` check all results of its own commands, including accepted no-ops and refusals. Use `{ before, after, command, events, rejection }` to say when a command must record or refuse. Use `Verify.aggregate` or `Verify.replay` for these rules. Native verification does not support them yet.
+- An aggregate's `outcomes` check all results of its own commands, including accepted no-ops and refusals. Use `{ before, after, command, events, rejection }` to say when a command must record or refuse. Use `Verify.aggregate` for one aggregate, `Verify.model` for the native proof and search, or `Verify.replay` for replay.
 - A model's `invariants` (whenever nothing is left to react), `eventually` (once nothing is scheduled either), `relations` (between two instances) and `sometimes` (what some sequence must reach).
 
 Write a rule for each thing the business says can never happen, before you trust the handlers.
@@ -83,7 +83,7 @@ More: [Verifying a model: Refine the model from its report](https://alchemy.run/
         or: if the business allows this, Tickets.OneTicketPerSeat says too much: change it (Tickets.model.ts:77)
 ```
 
-`rule.trace` is the shortest sequence that breaks it, with what reacted (`↳`). `rule.why` says the rest: `after` is what was left, `state` what the last command found, `by` which command it was, `rule` where the rule is written, and `fixes` where to change it. Start at `why.fixes[0]`: `refuse` names the `decide` to change, `react` the reaction, and `settle` says a step is missing. `relax` is the other choice, and only the business can make it.
+`rule.trace` is the shortest sequence that breaks it, with what reacted (`↳`). `rule.why` says the rest: `after` is what was left, `state` what the last command found, `by` which command it was, `rule` where the rule is written, and `fixes` where to change it. For an incorrect command outcome, `why.fixes[0].fix` is `decide`. Check `why.way` and the refusal in `why.rejection`, if any. For other rules, `refuse` names the `decide` to change, `react` the reaction, and `settle` says a step is missing. `relax` is the other choice, and only the business can make it.
 
 Decide which is wrong. If the sequence is something the business forbids, fix `decide` (refuse it) or the policy (make it idempotent). If the business allows it, the rule said too much: fix the rule, and tell the user you changed what the model promises. Never weaken a rule just to get a pass.
 

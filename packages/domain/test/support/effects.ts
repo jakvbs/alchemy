@@ -39,6 +39,13 @@ class Named extends Context.Service()("Named") {}
 const Level = Context.Reference("Level", { defaultValue: () => 3 });
 const ports = Effect.gen(function* () { return [yield* Port, yield* Named, yield* Level]; });
 const boom = Effect.die("boom");
+const twoFail = Effect.ensuring(nope, other);
+const reasons = (effect) =>
+  Effect.map(Effect.exit(effect), (ended) =>
+    Exit.isSuccess(ended)
+      ? "ok:" + show(ended.value)
+      : ended.cause.reasons.map((r) => r._tag + ":" + (r._tag === "Fail" ? r.error?._tag ?? show(r.error) : show(r.defect))).join(","),
+  );
 const reasoned = Effect.fail({ _tag: "Wrapped", reason: { _tag: "Why", n: 1 } });
 const halfOf = (a) => (a % 2 === 0 ? Result.succeed(a / 2) : Result.fail(a));
 const orNope = { onFailure: (e) => "failed:" + e._tag, onSuccess: (n) => "ok:" + n };
@@ -121,6 +128,13 @@ const combinators: ReadonlyArray<string> = [
       '(e) => (e._tag === "Other" ? Result.succeed("yes") : Result.fail("no"))',
       "(kept) => Effect.succeed(kept)",
       "(left) => Effect.succeed(left)",
+    ),
+    // With nothing for the errors it turns down, what is failed with is the version's own.
+    ...both(
+      "Effect.catchFilter",
+      self,
+      '(e) => (e._tag === "Other" ? Result.succeed("yes") : Result.fail("no"))',
+      "(kept) => Effect.succeed(kept)",
     ),
     ...both(
       "Effect.catchTags",
@@ -351,9 +365,45 @@ const endings: ReadonlyArray<string> = [
   "Effect.unwrapReason(nope, 'Wrapped')",
 ];
 
+/**
+ * An effect that fails for two reasons, and what each way of handling a failure leaves of
+ * them. Which of them are left is the version's own: each is held to the real library.
+ */
+const twice: ReadonlyArray<string> = [
+  "twoFail",
+  "Effect.catchIf(twoFail, (e) => e._tag === 'Nope', () => one)",
+  "Effect.catchIf(twoFail, (e) => e._tag === 'Other', () => one)",
+  "Effect.catchIf(twoFail, () => false, () => one)",
+  "Effect.catchIf(twoFail, () => false, () => one, (e) => Effect.succeed(e._tag))",
+  "Effect.catchFilter(twoFail, (e) => Result.fail('no' + e._tag), () => one)",
+  "Effect.catchFilter(twoFail, (e) => (e._tag === 'Other' ? Result.succeed(e) : Result.fail('no')), () => one)",
+  "Effect.catchTag(twoFail, 'Other', () => one)",
+  "Effect.catchTag(twoFail, ['Other', 'Missing'], () => one)",
+  "Effect.catchTag(twoFail, 'Other', () => one, (e) => Effect.succeed('else:' + e._tag))",
+  "other.pipe(Effect.catchTag('Nope', () => one, (e) => Effect.succeed('else:' + e._tag)))",
+  "Effect.catchTag(nope, 'Nope', () => one, () => two)",
+  "Effect.catchTags(twoFail, { Other: () => one })",
+  "Effect.catchReason(twoFail, 'Wrapped', 'Why', () => one)",
+  "Effect.catchReason(Effect.ensuring(nope, reasoned), 'Wrapped', 'Why', () => one)",
+  "Effect.catchReasons(twoFail, 'Wrapped', { Why: () => one })",
+  "Effect.unwrapReason(twoFail, 'Wrapped')",
+  "Effect.unwrapReason(Effect.ensuring(reasoned, other), 'Wrapped')",
+  "Effect.unwrapReason(Effect.ensuring(nope, reasoned), 'Wrapped')",
+  "Effect.mapErrorEager(twoFail, (e) => 'm' + e._tag)",
+  "Effect.mapBoth(twoFail, { onFailure: (e) => 'm' + e._tag, onSuccess: (n) => n })",
+  "Effect.mapBothEager(twoFail, { onFailure: (e) => 'm' + e._tag, onSuccess: (n) => n })",
+  "Effect.tapError(twoFail, () => one)",
+  "Effect.tapError(twoFail, () => reasoned)",
+  "Effect.tapErrorTag(twoFail, 'Nope', () => one)",
+  "Effect.tapErrorTag(twoFail, 'Other', () => reasoned)",
+  "Effect.catchNoSuchElement(twoFail)",
+  "Effect.flip(twoFail)",
+].map((effect) => `reasons(${effect})`);
+
 export const effectCases: ReadonlyArray<EffectCase> = [
   ...combinators.map(written),
   ...endings.map(written),
+  ...twice.map(written),
   { rows: ["library:Effect.succeed", "syntax:YieldExpression"], effect: 'Effect.succeed("made")' },
   { rows: ["library:Effect.sync"], effect: 'Effect.sync(() => "synced")' },
   {

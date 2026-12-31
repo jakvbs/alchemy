@@ -23,7 +23,7 @@ use super::explicit::{To, callers, commands};
 use crate::eval::{Host, Res, Stop};
 use crate::ir::*;
 use crate::lower::Kind;
-use crate::model::{Aggregate, Model, Report, RuleReport, Type};
+use crate::model::{Aggregate, CheckKind, Model, Report, RuleReport, Type};
 use crate::prove::{
     Joint, Move, Sent, Tree, Way, folded, gated, holds, joint, lists_read, moves, relates, said, writable,
 };
@@ -1007,14 +1007,7 @@ impl Engine for Tla {
         }
         let first = rules.len();
         for check in &declared {
-            rules.push(skipped(
-                &check.name,
-                if check.transition {
-                    "transition"
-                } else {
-                    "aggregate"
-                },
-            ));
+            rules.push(skipped(&check.name, check.kind.name()));
         }
         let report = |rules: Vec<RuleReport>, unread: Vec<String>, states: usize, complete: bool| Report {
             engine: "tla".to_string(),
@@ -1084,7 +1077,7 @@ impl Engine for Tla {
         // Each way through each command a caller can send, as each caller.
         let mut changes: Vec<usize> = (0..model.checks.len())
             .filter(|at| {
-                model.checks[*at].transition
+                model.checks[*at].kind != CheckKind::State
                     && !model.checks[*at].helper
                     && model.checks[*at].lifted.is_none()
             })
@@ -1135,8 +1128,10 @@ impl Engine for Tla {
                     .iter()
                     .copied()
                     .filter(|at| {
-                        let of = model.checks[*at].of;
-                        of == decision.name || decision.reads.iter().any(|(_, read)| *read == of)
+                        let check = &model.checks[*at];
+                        check.kind == CheckKind::Transition
+                            && (check.of == decision.name
+                                || decision.reads.iter().any(|(_, read)| *read == check.of))
                     })
                     .collect();
                 let tried = match joint(model, decision, &command, &contexts, &label, &mine) {
@@ -1174,10 +1169,11 @@ impl Engine for Tla {
                     unread.push(format!("{label} is not something the tla engine writes out"));
                     return report(rules, unread, 0, false);
                 };
-                // A caller's command refused, or one that records nothing, changes nothing.
+                // With no write only an outcome flag can change. Keep that action
+                // if the rule can fail, without creating an instance for it.
                 acts.extend(
                     made.into_iter()
-                        .filter(|one| one.way == Way::Taken)
+                        .filter(|one| one.way == Way::Taken || !one.kept.is_empty())
                         .map(|step| Act {
                             step,
                             from: None,
@@ -2108,7 +2104,7 @@ impl Engine for Tla {
             asked.push((format!("R{at}"), place_of(*at)));
         }
         for (at, check) in model.checks.iter().enumerate() {
-            if check.transition || check.helper {
+            if check.kind != CheckKind::State || check.helper {
                 continue;
             }
             let Some(one) = held.iter().find(|one| one.aggregate.name == check.of) else {

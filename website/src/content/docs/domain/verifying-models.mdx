@@ -84,9 +84,12 @@ The rule also receives `after`. For both a refusal and an accepted no-op,
 `rejection`. A handler that throws has failed to return a result.
 
 Give each rule a distinct name across `invariants`, `transitions` and `outcomes`.
-Use `Verify.aggregate` for one aggregate or `Verify.replay` for a model.
-Both use Z3. The native engine used by `Verify.model` reports an error for a
-model with outcome rules. A [decision](/domain/decision) that writes on an
+Use `Verify.aggregate` for one aggregate and `Verify.model` for a native proof and
+search. Both use Z3. The native search retains the last command of a counterexample
+even if it leaves the state unchanged. A refusal includes its fields in
+`rule.why.rejection`. Use `Verify.replay` to check outcomes during replay.
+Rebuild the native engine if a report is missing an outcome.
+A [decision](/domain/decision) that writes on an
 aggregate has its own command and does not run that aggregate's outcome rules.
 
 ## Say what a decision must keep

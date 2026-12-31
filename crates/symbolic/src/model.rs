@@ -15,6 +15,9 @@ use std::sync::Arc;
 
 #[derive(Deserialize)]
 pub struct Request {
+    /// A caller running the library specifies the version its handlers use.
+    #[serde(default, rename = "effectVersion")]
+    pub effect_version: Option<String>,
     /// The file the model is declared in.
     pub source: String,
     /// The model's class, by name.
@@ -384,14 +387,32 @@ pub struct PolicyRequest {
     pub on: Vec<String>,
 }
 
-/// A rule an aggregate declares of itself: of each state, or of each change.
+/// Only state rules can be assumed on entry. A transition needs a write, whereas
+/// an outcome is checked on every result of the aggregate's own commands.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CheckKind {
+    State,
+    Transition,
+    Outcome,
+}
+
+impl CheckKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::State => "aggregate",
+            Self::Transition => "transition",
+            Self::Outcome => "outcome",
+        }
+    }
+}
+
+/// A rule an aggregate or a decision declares of itself.
 pub struct Check {
     /// `Account.NeverOverdrawn`.
     pub name: String,
     /// The aggregate that declares it, or the decision.
     pub of: Sym,
-    /// It is given what the instance held before and after, and the command: not one state.
-    pub transition: bool,
+    pub kind: CheckKind,
     pub rule: Value,
     /// It is no rule the aggregate declares: it is what one of the model's rules says of
     /// each of its instances, by that rule's place. Only a proof looks at it.
@@ -611,7 +632,7 @@ pub struct RuleReport {
     pub name: String,
     /// `invariant`, which holds wherever nothing is left to react, or `eventually`, which
     /// holds once nothing is scheduled either: both the model's. `aggregate` and
-    /// `transition` are an aggregate's own, and hold wherever one of its instances records.
+    /// `transition` describe recorded changes. An `outcome` holds on every result of an aggregate command.
     /// `relation` holds of every choice of instances, in every model reached. `sometimes`
     /// is looked for, and stands `reached` or `unreached`.
     pub kind: &'static str,
@@ -699,6 +720,7 @@ pub enum Fault {
         /// Nothing where what was recorded was rewritten.
         command: Option<Value>,
         events: Vec<Value>,
+        rejection: Option<Value>,
     },
     /// What was held once a sequence ended: each instance or view the rule was given, under
     /// what it is known by.
@@ -718,6 +740,9 @@ pub struct Why {
     /// instance and view it was given, under what it is known by.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub after: Option<serde_json::Value>,
+    /// The command's refusal, including its fields, where an outcome was broken.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rejection: Option<serde_json::Value>,
     /// The instance that took the last command, by its id.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
@@ -826,6 +851,13 @@ pub enum Fix {
     /// Have a command refused where it breaks the rule, or what it records leave another
     /// state: where the command is decided.
     Refuse {
+        command: String,
+        by: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        at: Option<At>,
+    },
+    /// An outcome can require acceptance, refusal, or a particular event.
+    Decide {
         command: String,
         by: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1454,6 +1486,7 @@ impl Model {
         for name in [
             "before",
             "after",
+            "rejection",
             "cause",
             "reasons",
             "error",
@@ -1517,6 +1550,7 @@ impl Model {
                         | "initial"
                         | "invariants"
                         | "transitions"
+                        | "outcomes"
                         | "emit"
                         | "eventually"
                         | "sometimes"
@@ -1578,13 +1612,17 @@ impl Model {
             for command in &requested.commands {
                 commands.push(command_of(&program, command, &request.source)?);
             }
-            for (key, transition) in [("invariants", false), ("transitions", true)] {
+            for (key, kind) in [
+                ("invariants", CheckKind::State),
+                ("transitions", CheckKind::Transition),
+                ("outcomes", CheckKind::Outcome),
+            ] {
                 if let Value::Obj(declared) = field(&program, &defined, key) {
                     for (name, rule) in &declared.fields {
                         checks.push(Check {
                             name: format!("{}.{}", requested.name, program.names.text(*name)),
                             of: program.names.find(&requested.name).unwrap(),
-                            transition,
+                            kind,
                             rule: rule.clone(),
                             lifted: None,
                             helper: false,
@@ -1774,7 +1812,7 @@ impl Model {
                     checks.push(Check {
                         name: format!("{}.{}", requested.name, program.names.text(*name)),
                         of: sym(&requested.name)?,
-                        transition: true,
+                        kind: CheckKind::Transition,
                         rule: rule.clone(),
                         lifted: None,
                         helper: false,
@@ -2036,7 +2074,7 @@ impl Model {
                 checks.push(Check {
                     name: name.clone(),
                     of: aggregate,
-                    transition: false,
+                    kind: CheckKind::State,
                     rule: of_state,
                     lifted: Some(at),
                     helper: false,
@@ -2052,7 +2090,7 @@ impl Model {
                 checks.push(Check {
                     name: name.clone(),
                     of: aggregate,
-                    transition: false,
+                    kind: CheckKind::State,
                     rule: of_state,
                     lifted: Some(rules.len() + at),
                     helper: false,
@@ -2065,7 +2103,7 @@ impl Model {
         // of each other kind that has what the rule reads, is tried beside it.
         let tag = program.tag;
         let mut helpers = Vec::new();
-        for check in checks.iter().filter(|check| !check.transition) {
+        for check in checks.iter().filter(|check| check.kind == CheckKind::State) {
             let Some(aggregate) = aggregates.iter().find(|one: &&Aggregate| one.name == check.of) else {
                 continue;
             };
@@ -2115,7 +2153,7 @@ impl Model {
                     helpers.push(Check {
                         name: format!("{} of {other}", check.name),
                         of: check.of,
-                        transition: false,
+                        kind: CheckKind::State,
                         rule: Value::Fn(Arc::new(Closure {
                             function: Arc::new(Function {
                                 params: vec![Pattern::Name(state)],
@@ -2224,7 +2262,7 @@ impl Model {
                 guessed.push(Check {
                     name: format!("{}: {what}", program.names.text(aggregate.name)),
                     of: aggregate.name,
-                    transition: false,
+                    kind: CheckKind::State,
                     rule: Value::Fn(Arc::new(Closure {
                         function: Arc::new(Function {
                             params: vec![Pattern::Name(state)],

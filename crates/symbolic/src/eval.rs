@@ -1120,8 +1120,9 @@ impl Program {
                                 .collect(),
                             _ => return unread(line, "catchTag of something that is no tag"),
                         };
-                        let tags = tags.iter().filter_map(|tag| self.names.find(tag)).collect();
-                        Ok(lib(Lib::Op(Op::CatchTag(tags, first(&mut args)))))
+                        let handler = first(&mut args);
+                        let otherwise = args.into_iter().next().filter(Value::truthy);
+                        Ok(lib(Lib::Op(Op::CatchTag(tags, handler, otherwise))))
                     }
                     ("Effect", "catch" | "catchAll" | "orElse") => {
                         Ok(lib(Lib::Op(Op::CatchAll(first(&mut args)))))
@@ -3710,21 +3711,45 @@ impl Program {
                             // More than one reason, none of them a failure: defects, which
                             // nothing here handles.
                             (Op::Ignore, Err(Stop::Cause(cause))) => Err(Stop::Cause(cause)),
-                            // A failure of more than one reason, handled by its tag: by the
-                            // tag of the first, and the whole cause where that is not handled.
-                            (Op::CatchTag(tags, handler), Err(Stop::Cause(cause))) => {
-                                match self.first_failure(&cause) {
-                                    Some(rejection) => {
-                                        let tag =
-                                            self.tag_of(&rejection).and_then(|tag| self.names.find(&tag));
-                                        if tag.is_some_and(|tag| tags.contains(&tag)) {
-                                            let made = self.call(handler, vec![rejection], line, host)?;
-                                            self.perform(&made, line, host)
-                                        } else {
-                                            Err(Stop::Cause(cause))
-                                        }
+                            (Op::CatchTag(tags, handler, otherwise), Err(stop)) => {
+                                // A cause is either all failures or all defects. Only the
+                                // first failure chooses which handler, if any, runs.
+                                let first = match &stop {
+                                    Stop::Reject(failure) => Some(failure.clone()),
+                                    Stop::Cause(cause) => self.first_failure(cause),
+                                    _ => None,
+                                };
+                                let matches =
+                                    |error: &Value| self.tag_of(error).is_some_and(|tag| tags.contains(&tag));
+                                let chosen = first.as_ref().and_then(|error| {
+                                    if matches(error) {
+                                        Some(handler)
+                                    } else {
+                                        otherwise.as_ref()
                                     }
-                                    None => Err(Stop::Cause(cause)),
+                                });
+                                if let (Some(error), Some(chosen)) = (first, chosen) {
+                                    let made = self.call(chosen, vec![error], line, host)?;
+                                    self.perform(&made, line, host)
+                                } else if let Stop::Cause(cause) = &stop
+                                    && env!("SYMBOLIC_EFFECT_VERSION") == "4.2.3"
+                                    && self.first_failure(cause).is_some()
+                                {
+                                    // Since 4.2.3 catchFilter re-fails with only the reasons
+                                    // the predicate refused. 4.2.2 kept the original cause.
+                                    let Some(reasons) = self.reasons(cause) else {
+                                        return unread(line, "a cause that holds no reasons");
+                                    };
+                                    let key = self.names.met("error");
+                                    let kept = reasons.iter().filter(|reason| {
+                                        !matches!(reason, Value::Obj(obj) if obj.get(key).is_some_and(matches))
+                                    }).cloned().collect();
+                                    Err(Stop::Cause(self.made_of(
+                                        "Cause",
+                                        vec![(self.names.met("reasons"), Value::Arr(Arc::new(kept)))],
+                                    )))
+                                } else {
+                                    Err(stop)
                                 }
                             }
                             // And changed: each failure of it is.
@@ -3760,15 +3785,6 @@ impl Program {
                             }
                             (Op::As(value), Ok(_)) => Ok(value.clone()),
                             (Op::Ignore, _) => Ok(Value::Undef),
-                            (Op::CatchTag(tags, handler), Err(Stop::Reject(rejection))) => {
-                                let tag = self.tag_of(&rejection).and_then(|tag| self.names.find(&tag));
-                                if tag.is_some_and(|tag| tags.contains(&tag)) {
-                                    let made = self.call(handler, vec![rejection], line, host)?;
-                                    self.perform(&made, line, host)
-                                } else {
-                                    Err(Stop::Reject(rejection))
-                                }
-                            }
                             (Op::MapError(function), Err(Stop::Reject(rejection))) => {
                                 Err(Stop::Reject(self.call(function, vec![rejection], line, host)?))
                             }
