@@ -25,7 +25,8 @@ use crate::ir::*;
 use crate::lower::Kind;
 use crate::model::{Aggregate, CheckKind, Model, Report, RuleReport, Type};
 use crate::prove::{
-    Joint, Move, Sent, Tree, Way, folded, gated, holds, joint, lists_read, moves, relates, said, writable,
+    Joint, Move, Sent, Tree, Way, folded, gated, holds, joint, lists_read, moves, recorded_by, relates, said,
+    within_a_list, writable,
 };
 use std::collections::BTreeMap;
 use std::process::Command as Process;
@@ -820,6 +821,34 @@ fn term(text: &str) -> Option<String> {
     (at == tokens.len()).then_some(made)
 }
 
+/// What a way through a rule was taken on, as the module writes it.
+///
+/// That a count is no more than a list can hold is left out. The solver has to be told it,
+/// for a name that stands for any count. Here the name is a variable that starts at nothing
+/// and is added to, and the limit is past the largest number TLC holds (2147483647): a
+/// checker that keeps TLC's numbers stops at the literal, and every number it does hold is
+/// within it. Leaving a guard out only has the rule asked of more. A limit the model wrote
+/// of anything else is written as it is, for the checker to say what it makes of it.
+fn guards(guard: &[String], taken: &[(String, String)]) -> Option<Vec<String>> {
+    let known: Vec<String> = taken
+        .iter()
+        .filter(|(_, key)| key.starts_with("count "))
+        .map(|(name, _)| within_a_list(name))
+        .collect();
+    guard
+        .iter()
+        .filter(|part| !known.contains(part))
+        .map(|part| term(part))
+        .collect()
+}
+
+/// Whether a thing is counted or added up of this part of a list, or of what was made of it:
+/// `it1` is the start of `it10`, and not the same instance.
+fn taken_of(key: &str, part: &str) -> bool {
+    key.strip_prefix(part)
+        .is_some_and(|made| made.is_empty() || made.starts_with('|'))
+}
+
 /// A state a handler left, as a record with every field of every kind.
 fn written(tree: &Tree, shape: &Shape) -> Option<String> {
     Some(match (tree, shape) {
@@ -1604,8 +1633,7 @@ impl Engine for Tla {
                         }
                         text
                     };
-                    let guard: Option<Vec<String>> = way.guard.iter().map(|part| term(part)).collect();
-                    match (guard, term(&way.holds)) {
+                    match (guards(&way.guard, &way.taken), term(&way.holds)) {
                         (Some(guard), Some(holds)) => {
                             let mut all = when.clone();
                             all.extend(guard.iter().map(|part| named(part)));
@@ -1639,7 +1667,7 @@ impl Engine for Tla {
                             continue;
                         };
                         // The things counted of this instance, and of the projections it feeds.
-                        let of_events = format!("it{slot} events");
+                        let of_events = recorded_by(names.text(*aggregate), &format!("it{slot}"));
                         let fed: Vec<String> = model
                             .projections
                             .iter()
@@ -1654,7 +1682,7 @@ impl Engine for Tla {
                         let mine: Vec<usize> = (before..ghosts.len())
                             .filter(|place| {
                                 let part = ghosts[*place].1.split_once(' ').map_or("", |(_, part)| part);
-                                part.starts_with(&of_events) || fed.iter().any(|rows| part.starts_with(rows))
+                                taken_of(part, &of_events) || fed.iter().any(|rows| part.starts_with(rows))
                             })
                             .collect();
                         if mine.is_empty() {
@@ -2330,5 +2358,48 @@ fn lit(value: &Value, names: &Names) -> Tree {
                 .collect(),
         ),
         other => Tree::Lit(other.clone()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{guards, recorded_by, taken_of, within_a_list};
+
+    #[test]
+    fn only_the_limit_of_a_list_on_a_count_is_left_out() {
+        let taken = [
+            ("rest!0".to_string(), "count Purse events#it0".to_string()),
+            ("rest!sum1".to_string(), "sum Purse events#it0".to_string()),
+        ];
+        let limit = within_a_list("rest!0");
+        assert_eq!(guards(std::slice::from_ref(&limit), &taken), Some(Vec::new()));
+        // What else is asked of the count, and the same limit on what is no count, stays.
+        let kept = [
+            limit.clone(),
+            "(>= rest!0 0)".to_string(),
+            "(<= rest!0 3)".to_string(),
+            format!("(not {limit})"),
+            within_a_list("rest!sum1"),
+            within_a_list("it0.amount"),
+        ];
+        let written = [
+            "(rest!0 >= 0)",
+            "(rest!0 <= 3)",
+            "(~(rest!0 <= 4294967295))",
+            "(rest!sum1 <= 4294967295)",
+            "(it0.amount <= 4294967295)",
+        ];
+        assert_eq!(guards(&kept, &taken), Some(written.map(str::to_string).to_vec()));
+        // What cannot be written still leaves the rule out.
+        assert_eq!(guards(&[limit, "(<= rest!0 0.5)".to_string()], &taken), None);
+    }
+
+    #[test]
+    fn what_is_taken_of_one_instance_is_not_taken_of_another() {
+        let part = recorded_by("Purse", "it1");
+        assert!(taken_of(&part, &part));
+        assert!(taken_of(&format!("{part}|flatMap:0"), &part));
+        assert!(!taken_of(&recorded_by("Purse", "it10"), &part));
+        assert!(!taken_of(&recorded_by("Other", "it1"), &part));
     }
 }

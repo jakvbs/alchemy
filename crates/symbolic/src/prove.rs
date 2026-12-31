@@ -824,6 +824,12 @@ const PRODUCTS: usize = 16;
 /// The name every sum over things that are not known begins with.
 const SUM: &str = "rest!sum";
 
+/// What is known of a count of anything: it is no more than a list can hold. The `tla`
+/// engine knows the term by this, and leaves it out: see `guards` there.
+pub fn within_a_list(name: &str) -> String {
+    format!("(<= {name} 4294967295)")
+}
+
 /// Whether a term speaks of what is added up over a list, whatever it is known by: a sum of
 /// a part that is not known, one asked of the items of a list, or one as far as it has got.
 fn sums(term: &str) -> bool {
@@ -7237,7 +7243,7 @@ impl Run<'_> {
         }
         // Nor more than a list can hold.
         if what == "count" {
-            self.path.push(format!("(<= {name} 4294967295)"));
+            self.path.push(within_a_list(&name));
         }
         self.unknown.push((key, name.clone()));
         name
@@ -17834,6 +17840,13 @@ pub struct Said {
     pub known: Vec<(String, String)>,
 }
 
+/// What one instance recorded, as a part of a list that is not known. The aggregate is said
+/// first, for `items_of` to know what each event is, and so that what a rule adds up of
+/// them is whole: a sum of what may not be is not followed.
+pub fn recorded_by(aggregate: &str, st: &str) -> String {
+    format!("{aggregate} events#{st}")
+}
+
 /// What a rule of the model comes to where exactly these instances and view keys are
 /// there, on every way through it: each is an aggregate or a view, an id, and the name its
 /// state goes by in the terms. `lists` is every aggregate and view the model is given with.
@@ -17878,7 +17891,7 @@ pub fn said(
                     Some((acting, events)) if acting == slot => events.iter().cloned().map(S::Val).collect(),
                     _ => Vec::new(),
                 },
-                rests: vec![format!("{st} events")],
+                rests: vec![recorded_by(names.text(*of), st)],
             }));
             let item = S::Obj(Arc::new(SObj {
                 class: None,

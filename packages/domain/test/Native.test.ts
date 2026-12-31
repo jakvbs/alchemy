@@ -1144,6 +1144,17 @@ it.effect.skipIf(!CHECKER)(
         const written = yield* checked("tla", model, api, file);
         const searched = yield* checked("explicit", model, api, file);
         expect(written.unread ?? []).toEqual([]);
+        // A count over recorded events once emitted a number beyond TLC's range.
+        // Dropping the count or sum rules would make a comparison of the rest pass.
+        if (model === Kitty) {
+          expect(standings(written)).toEqual({
+            PurseNeverOverdrawn: "checked",
+            PurseClosedEmpty: "checked",
+            PurseHoldsWhatCameIn: "checked",
+            PurseClosedCount: "checked",
+            PurseDrawsNoMoreThanFills: "checked",
+          });
+        }
         const looked = written.rules.filter((rule) => rule.standing !== "skipped");
         expect(looked.length).toBeGreaterThan(0);
         for (const rule of looked) {
@@ -1265,10 +1276,9 @@ it.effect.skipIf(!CHECKER)(
         "FillTin",
         "EmptyTin",
       ]);
-      // A policy that reads a view reads it as its first command lands, which is when it
-      // runs: each way through its handler is taken where what the view holds allows it.
-      // Two patrons counted before either is seen to are both turned away, by the same
-      // four steps the built-in search takes.
+      // Each attendant reads the view before deciding. The trace records each read
+      // separately from the command it enables. If both patrons have already arrived,
+      // both attendants see two patrons and turn them away.
       const foyer = (engine: "tla" | "explicit") =>
         Native.check(Foyer, {
           exact: true,
@@ -1301,7 +1311,9 @@ it.effect.skipIf(!CHECKER)(
       expect(steps(read, "AHallThatHadPatronsSeatedOne")).toEqual([
         "ComeIn",
         "ComeIn",
+        "↳ Attendant reads Turnstile",
         "↳ Attendant",
+        "↳ Attendant reads Turnstile",
         "↳ Attendant",
       ]);
       // A saga is written out through what undoes its steps and what it runs at its end,

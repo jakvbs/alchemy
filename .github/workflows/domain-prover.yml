@@ -102,10 +102,17 @@ jobs:
       - name: Build the engine that counts what it runs
         run: crates/symbolic/coverage.sh build
 
+      - name: Build the pinned TLA+ checker for the Domain tests
+        run: |
+          bash packages/domain/scripts/with-everystate.sh \
+            bash -c 'cp "$TLA_CHECKER" crates/target/coverage/release/everystate'
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: engine-coverage-engine
-          path: crates/target/coverage/release/symbolic
+          path: |
+            crates/target/coverage/release/symbolic
+            crates/target/coverage/release/everystate
           retention-days: 1
 
   engine-coverage-part:
@@ -152,7 +159,8 @@ jobs:
 
       - name: Run the tests on the engine that counts
         run: |
-          chmod +x crates/target/coverage/release/symbolic
+          export TLA_CHECKER="$PWD/crates/target/coverage/release/everystate"
+          chmod +x crates/target/coverage/release/symbolic "$TLA_CHECKER"
           crates/symbolic/coverage.sh run ${{ matrix.part.run }}
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -1054,6 +1054,78 @@ export const searched = Native.check(Bank, {
 }).pipe(Effect.map((report) => report.rules));
 ```
 
+## Can work stay pending forever?
+
+A settled-state rule checks what holds when reactions have run their course. Use
+`@alchemy.run/domain/Temporal` when a worker might keep running without finishing
+a job. It enumerates the reachable states of a small protocol, writes a TLA+
+specification and asks [everystate](https://github.com/mattzcarey/everystate)
+to check infinite runs, including runs that stop taking steps.
+
+```typescript
+import * as Temporal from "@alchemy.run/domain/Temporal";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Effect from "effect/Effect";
+
+type State = "queued" | "running" | "done";
+type Input = "claim" | "ack" | "crash";
+
+const delivery: Temporal.Options<State, Input> = {
+  initial: "queued",
+  actions: [
+    { inputs: ["claim"], fairness: "weak" },
+    { inputs: ["ack"], fairness: "strong" },
+    { inputs: ["crash"] },
+  ],
+  next(state, input) {
+    if (state === "queued" && input === "claim") return "running";
+    if (state !== "running") return undefined;
+    if (input === "ack") return "done";
+    if (input === "crash") return "queued";
+    return undefined;
+  },
+  property: Temporal.leadsTo(
+    (s) => s === "queued",
+    (s) => s === "done",
+  ),
+};
+
+const result = await Effect.runPromise(
+  Temporal.check(delivery).pipe(Effect.provide(NodeServices.layer)),
+);
+```
+
+- `eventually(goal)` asks whether the goal holds now or later.
+  `leadsTo(trigger, goal)` asks this again whenever the trigger holds.
+  Check that your inputs can reach the trigger. Otherwise the implication holds vacuously.
+- A weakly fair action must run if it stays enabled. A strongly fair action must
+  run if enabled infinitely often. Fairness applies to the whole group of inputs.
+  Without it a worker may stay idle forever. Change `ack` to weak fairness above.
+  The worker can now crash after every claim, so acknowledgement never stays enabled.
+- Use deterministic transitions over immutable data. Return `undefined` for a disabled
+  input. Returning the same state counts as a step. An aggregate can supply `next`
+  directly with `Temporal.predicted(Account, { now })` and `initial: Account.definition.initial`.
+  Use commands for a single instance at a fixed clock and version. Rejections leave
+  the state unchanged. Unpredictable commands fail the check.
+- `checked` covers the supplied finite inputs and assumptions. The checker receives
+  generated state and edge numbers. The limit of 256 reachable states can be changed
+  with `maxStates`. Exceeding it or failing to run the checker fails the effect.
+- A `broken` result contains a finite `prefix` and a repeating `cycle`, including
+  the step back to its start. An empty cycle means the last state can persist forever.
+  `Temporal.replay(result)` expands two turns of the cycle by default. Spread
+  `...Temporal.tear(result)` into a single-host `@anomaly/tear/mbt` test with
+  `hosts: { subject }`. It sends each input in order and advances `state.cursor`.
+  In `check`, compare the host snapshot after each step to the recorded `after`
+  state. A finite replay checks conformance to the witness.
+
+Set `TLA_CHECKER` to the absolute path of everystate or put `everystate` on
+`PATH`. From this repository the following command builds the pinned binary
+under `crates/target` on first use and runs the tests with it.
+
+```sh
+bash packages/domain/scripts/with-everystate.sh pnpm --dir packages/domain exec vitest run test/Temporal.test.ts
+```
+
 ## Send what the engine finds to the real model
 
 A sequence the engine reports is one it ran on its own reading of your code. `real` sends the same commands to the model in memory and calls the rule on what the instances then hold.
