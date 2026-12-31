@@ -9,12 +9,7 @@ const said = (script: string): string => {
   try {
     execFileSync(
       process.execPath,
-      [
-        "--experimental-transform-types",
-        "--disable-warning=ExperimentalWarning",
-        fileURLToPath(new URL(`../scripts/${script}.ts`, import.meta.url)),
-        "--check",
-      ],
+      [fileURLToPath(new URL(`../scripts/${script}.ts`, import.meta.url)), "--check"],
       { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
     return "";
