@@ -111,8 +111,9 @@ describe("BetterAuth (bun:sqlite)", { tags: ["unit", "local"] }, () => {
     Effect.gen(function* () {
       const path = yield* tempSqlitePath;
       const { Database: BunSqlite } = yield* Effect.promise(() => import("bun:sqlite"));
-      const { betterAuth: betterAuth16 } = yield* Effect.promise(() => import("better-auth-1.6"));
-      const { getMigrations } = yield* Effect.promise(() => import("better-auth-1.6/db/migration"));
+      const { betterAuth: betterAuth16, getMigrations } = yield* Effect.promise(
+        () => import("@alchemy.run/fixture-auth-1.6"),
+      );
       const legacy = yield* Effect.gen(function* () {
         const database = yield* Effect.acquireRelease(
           Effect.sync(() => new BunSqlite(path)),
