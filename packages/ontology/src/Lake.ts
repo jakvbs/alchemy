@@ -1117,7 +1117,9 @@ export const EngineStore = <Name extends string>(
     }),
   );
 
-/** Where a table's name goes in a statement written before the name is known. */
-const unnamed = `"\u0000lake\u0000"`;
+/** What stands for a table's name in a statement written before the name is known. */
+const placeholder = "\u0000lake\u0000";
+/** The mark, quoted as a name is. */
+const unnamed = `"${placeholder}"`;
 /** The mark, as any dialect's rendering leaves it. */
-const marked = /["`]\u0000lake\u0000["`]/g;
+const marked = new RegExp(`["\`]${placeholder}["\`]`, "g");

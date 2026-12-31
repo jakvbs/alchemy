@@ -112,7 +112,7 @@ export const slots = (): Slots => ({ values: [], known: new Map() });
 
 // A character no statement is written with, around a slot's number.
 const mark = "\u0001";
-const marked = /\u0001(\d+)\u0001/g;
+const marked = new RegExp(`${mark}(\\d+)${mark}`, "g");
 
 /**
  * Many values kept as one: a Postgres array, so a statement's text is the
