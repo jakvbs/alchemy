@@ -359,8 +359,9 @@ test.effect(
         expect(source).toContain(`environment.${name}`);
         expect(source).toContain(`("${name}")`);
       }
-      expect(yield* fs.readFileString(gatewayPath)).toContain(
-        " * @resource\n * @category AI Gateway",
-      );
+      const gateway = yield* fs.readFileString(gatewayPath);
+      for (const tag of ["@resource", "@product AI Gateway", "@category AI Gateway"]) {
+        expect(gateway).toContain(` * ${tag}\n`);
+      }
     }).pipe(Effect.provide(NodeServices.layer)),
 );
