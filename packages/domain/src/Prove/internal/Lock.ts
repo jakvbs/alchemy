@@ -208,11 +208,11 @@ export const inspect = Effect.fn(function* (options: {
   for (const aggregate of options.aggregates) {
     const definition = Paths.aggregateIn(modules, aggregate);
     if (!definition) continue;
-    for (const key of ["invariants", "transitions"])
+    for (const key of ["invariants", "transitions", "outcomes"])
       for (const [rule, node] of Paths.written(definition, key)) {
         const name = options.qualified ? `${aggregate.aggregateName}.${rule}` : rule;
         const source = ruleText(modules, definition, node);
-        sources.set(name, { kind: key === "invariants" ? "invariant" : "transition", source });
+        sources.set(name, { kind: key.slice(0, -1), source });
         const locked = options.locked.get(name);
         if (key === "invariants" && locked !== undefined && normal(locked) !== normal(source))
           changed.push({ aggregate, definition, rule, name });

@@ -61,7 +61,7 @@ export interface Found {
   readonly invariants: ReadonlyArray<{
     readonly name: string;
     /** An invariant is about a state, a transition about one step. */
-    readonly kind: "invariant" | "transition";
+    readonly kind: "invariant" | "transition" | "outcome";
     /** The shortest story found that breaks it: no commands when a new instance does. */
     readonly broken: Story | undefined;
     /**
@@ -192,6 +192,7 @@ export const search = Effect.fn(function* (
     stateTags(definition.state).map((tag) => [tag, undefined]),
   );
   const transitions = new Set(Paths.transitionNames(definition));
+  const outcomeRules = new Set(Paths.outcomeNames(definition));
   const rules = Check.rules(aggregate);
   const broken = new Map<string, Story | undefined>(
     Paths.ruleNames(definition).map((name) => [name, undefined]),
@@ -291,6 +292,14 @@ export const search = Effect.fn(function* (
           reason: `the explorer read that ${where} ${expected}, but the real code ${actual}`,
         });
       if (prediction._tag === "Rejected") {
+        moved = {
+          before: state,
+          after: state,
+          command,
+          events: [],
+          rejection: prediction.rejection,
+          context: context as Context.Context<never>,
+        };
         story.push({
           command,
           context: read,
@@ -404,8 +413,8 @@ export const search = Effect.fn(function* (
       }
     }
 
-    if (feasible && changed) {
-      states++;
+    if (feasible && (changed || checks.length > 0)) {
+      if (changed) states++;
       const open: Array<string> = [];
       for (const check of checks) {
         if (Result.isFailure(check.condition)) {
@@ -492,19 +501,9 @@ export const search = Effect.fn(function* (
           from.trail[0] && { id: from.trail[0].inputs.id },
         ).pipe(
           Effect.flatMap((step) =>
-            step.applied._tag === "Changed"
-              ? Paths.checks(
-                  interpreter,
-                  definition,
-                  step.applied.state,
-                  {
-                    before: from.state,
-                    command: step.inputs.command,
-                    events: step.applied.events,
-                  },
-                  kept.get(command.tag),
-                ).pipe(Effect.map((checks) => ({ step, checks })))
-              : Effect.succeed({ step, checks: [] as ReadonlyArray<Paths.Check> }),
+            Paths.commandChecks(interpreter, definition, step, kept.get(command.tag)).pipe(
+              Effect.map((checks) => ({ step, checks })),
+            ),
           ),
           Effect.result,
         );
@@ -554,7 +553,11 @@ export const search = Effect.fn(function* (
     complete,
     invariants: [...broken].map(([name, story]) => ({
       name,
-      kind: transitions.has(name) ? ("transition" as const) : ("invariant" as const),
+      kind: outcomeRules.has(name)
+        ? ("outcome" as const)
+        : transitions.has(name)
+          ? ("transition" as const)
+          : ("invariant" as const),
       broken: story,
       proved: !story && commands.every((command) => kept.get(command.tag)?.has(name) === true),
       states: looked.get(name) ?? 0,

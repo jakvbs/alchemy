@@ -1549,6 +1549,14 @@ export const check = Effect.fn(function* (
   model: Model.Any,
   options: Options,
 ): Effect.fn.Return<Report, NativeError> {
+  // The native protocol samples recorded steps only. Do not silently drop a rule.
+  const owner = model.definitions.aggregates.find(
+    (aggregate) => Object.keys(aggregate.definition.outcomes ?? {}).length > 0,
+  );
+  if (owner)
+    return yield* new NativeError({
+      reason: `${owner.aggregateName} declares outcomes. Use Verify.aggregate or Verify.replay to check them with Z3.`,
+    });
   const named = yield* setting("SYMBOLIC_BINARY");
   const kept = yield* setting("SYMBOLIC_CACHE");
   return yield* run(model, options, named, kept);

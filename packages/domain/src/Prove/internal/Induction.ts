@@ -191,7 +191,7 @@ export const rows = Effect.fn(function* (
           fits = worse(fits, misread);
         }
       }
-      if (outcome._tag !== "Changed" || !taken.inputs) continue;
+      if (!("checks" in outcome) || !taken.inputs) continue;
       for (const check of outcome.checks) {
         const verdict: Verdict = Result.isFailure(check.condition)
           ? notRead(check.condition.failure)
@@ -205,6 +205,7 @@ export const rows = Effect.fn(function* (
             );
         verdicts.set(check.name, worse(verdicts.get(check.name)!, within(verdict, taken.run)));
       }
+      if (outcome._tag !== "Changed") continue;
       const fitting = yield* Check.check(
         solver,
         aggregate,
@@ -321,7 +322,7 @@ export const decisionRow = Effect.fn(function* (
   const own = Paths.decisionRuleNames(impl.definition);
   const names = [
     ...reads.flatMap(({ cls, definition }) =>
-      Paths.ruleNames(definition).map((name) => ruleOf(cls.aggregateName, name)),
+      Paths.writeRules(definition).map((name) => ruleOf(cls.aggregateName, name)),
     ),
     ...own,
   ];

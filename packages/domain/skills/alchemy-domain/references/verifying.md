@@ -8,7 +8,8 @@ More: [Verifying a model](https://alchemy.run/domain/verifying-models).
 
 A domain model is aggregates that decide commands and record events, with policies and sagas that react. Its **rules** are plain functions that must always return `true`:
 
-- An aggregate's `invariants` (of one state) and `transitions` (of one step: `{ before, after, command, events }`).
+- An aggregate's `invariants` (of one state) and `transitions` (of a step that records events).
+- An aggregate's `outcomes` check all results of its own commands, including accepted no-ops and refusals. Use `{ before, after, command, events, rejection }` to say when a command must record or refuse. Use `Verify.aggregate` or `Verify.replay` for these rules. Native verification does not support them yet.
 - A model's `invariants` (whenever nothing is left to react), `eventually` (once nothing is scheduled either), `relations` (between two instances) and `sometimes` (what some sequence must reach).
 
 Write a rule for each thing the business says can never happen, before you trust the handlers.

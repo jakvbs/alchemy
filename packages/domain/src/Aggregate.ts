@@ -140,6 +140,12 @@ export interface Transition<State, Cmd, Ev> {
   readonly events: ReadonlyArray<Ev>;
 }
 
+/** The result of an aggregate command, including an accepted no-op or a rejection. */
+export interface Outcome<State, Cmd, Ev, Rej> extends Transition<State, Cmd, Ev> {
+  /** The reason for refusing the command, or `undefined` when accepted. */
+  readonly rejection: Rej | undefined;
+}
+
 /** The event classes a set of commands may record. */
 export type EventsOf<C extends ReadonlyArray<Command.Any>> = C[number]["events"][number];
 
@@ -168,7 +174,7 @@ export interface Definition<
    */
   readonly invariants?: { readonly [name: string]: (state: S["Type"]) => boolean };
   /**
-   * Rules that hold for every step the aggregate can take, each named and
+   * Rules that hold for every step that records events, each named and
    * given the state before a command, the command, the events it recorded
    * and the state after: `true` while the rule holds. Where an invariant
    * says what no state may be, a transition says what no command may do. It
@@ -179,6 +185,22 @@ export interface Definition<
   readonly transitions?: {
     readonly [name: string]: (
       step: Transition<S["Type"], InstanceOf<C[number]>, InstanceOf<E>>,
+    ) => boolean | Effect.Effect<boolean>;
+  };
+  /**
+   * Rules for every result of this aggregate's own commands. A rejection and
+   * an accepted no-op both have no events and leave the state unchanged.
+   * Only a rejection has a reason. Unlike a transition, an outcome can say
+   * when a command must record something, or when it must refuse.
+   */
+  readonly outcomes?: {
+    readonly [name: string]: (
+      result: Outcome<
+        S["Type"],
+        InstanceOf<C[number]>,
+        InstanceOf<EventsOf<C>>,
+        InstanceOf<C[number]["rejects"][number]>
+      >,
     ) => boolean | Effect.Effect<boolean>;
   };
   /**
@@ -408,6 +430,7 @@ export interface AnyDefinition {
   readonly initial: unknown;
   readonly invariants?: AnyHandlers;
   readonly transitions?: AnyHandlers;
+  readonly outcomes?: AnyHandlers;
   readonly commands: ReadonlyArray<Command.Any>;
   readonly keyOf: ((command: never) => string | Effect.Effect<string, never, any>) | undefined;
   readonly events: ReadonlyArray<Event.Any>;

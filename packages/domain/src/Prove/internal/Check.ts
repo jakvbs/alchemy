@@ -21,6 +21,7 @@ export interface Counterexample {
   /** Absent where no command ran: a roll-up is made at no time. */
   readonly now?: DateTime.Utc;
   readonly events: ReadonlyArray<unknown>;
+  readonly rejection?: unknown;
   readonly after: unknown;
 }
 
@@ -63,6 +64,7 @@ export interface Moved {
   readonly after: unknown;
   readonly command: unknown;
   readonly events: ReadonlyArray<unknown>;
+  readonly rejection?: unknown;
   /** The request contexts the command ran with. */
   readonly context: Context.Context<never>;
 }
@@ -71,6 +73,8 @@ export interface Moved {
 export interface Kept {
   /** How a sentence names it: an invariant's name, or `the state's schema`. */
   readonly what: string;
+  /** Only an outcome rule can be refuted by a rejected command. */
+  readonly outcome?: boolean;
   readonly holds: (moved: Moved) => boolean;
   /** What a counterexample shows as the states before and after, in place of the instance's own. */
   readonly shown?: (moved: Moved) => { readonly state: unknown; readonly after: unknown };
@@ -98,18 +102,35 @@ const keeping = <K>(given: Keeping<K>, build: Build): Effect.Effect<K, Verdict> 
 export const notConfirmed = unconfirmed;
 
 /**
- * Every invariant and transition of an aggregate, by name, on a step the real
- * code took. An invariant looks at the state the step left.
+ * The aggregate's rules by name, on a step the real code took. A transition
+ * only applies to recorded events. An outcome also sees an empty result.
  */
 export const rules = (aggregate: Aggregate.Any): Readonly<Record<string, Kept["holds"]>> => {
   const invariants = (aggregate.definition.invariants ?? {}) as unknown as Record<
     string,
     (state: unknown) => boolean
   >;
-  const transitions = (aggregate.definition.transitions ?? {}) as unknown as Record<
-    string,
-    (step: Omit<Moved, "context">) => boolean | Effect.Effect<boolean, never, never>
-  >;
+  const checks = (kind: "transitions" | "outcomes") =>
+    Object.entries(aggregate.definition[kind] ?? {}).map(
+      ([name, rule]) =>
+        [
+          name,
+          (moved: Moved) => {
+            if (kind === "transitions" && moved.events.length === 0) return true;
+            const holds = rule as (
+              step: Omit<Moved, "context">,
+            ) => boolean | Effect.Effect<boolean>;
+            const made = holds({
+              before: moved.before,
+              after: moved.after,
+              command: moved.command,
+              events: moved.events,
+              ...(kind === "outcomes" ? { rejection: moved.rejection } : {}),
+            });
+            return Effect.isEffect(made) ? Effect.runSync(made) : made;
+          },
+        ] as const,
+    );
   return {
     ...Object.fromEntries(
       Object.entries(invariants).map(([name, holds]) => [
@@ -117,26 +138,15 @@ export const rules = (aggregate: Aggregate.Any): Readonly<Record<string, Kept["h
         (moved: Moved) => holds(moved.after),
       ]),
     ),
-    ...Object.fromEntries(
-      Object.entries(transitions).map(([name, holds]) => [
-        name,
-        (moved: Moved) => {
-          const made = holds({
-            before: moved.before,
-            after: moved.after,
-            command: moved.command,
-            events: moved.events,
-          });
-          return Effect.isEffect(made) ? Effect.runSync(made) : made;
-        },
-      ]),
-    ),
+    ...Object.fromEntries(checks("transitions")),
+    ...Object.fromEntries(checks("outcomes")),
   };
 };
 
-/** The invariant or transition of an aggregate with this name, as something a command must keep. */
+/** The named rule as a condition the real command must keep. */
 export const invariant = (aggregate: Aggregate.Any, name: string): Kept => ({
   what: name,
+  outcome: Object.hasOwn(aggregate.definition.outcomes ?? {}, name),
   holds: (moved) => rules(aggregate)[name]!(moved),
 });
 
@@ -209,7 +219,7 @@ const replay = Effect.fn(function* (
       context: context as Context.Context<never>,
     }),
   );
-  if (prediction._tag === "Rejected")
+  if (prediction._tag === "Rejected" && !kept.outcome)
     return unconfirmed(
       `the solver found ${Symbolic.show(command)} on ${Symbolic.show(state)}, but the real code rejects it with ${Symbolic.show(prediction.rejection)}`,
     );
@@ -219,9 +229,10 @@ const replay = Effect.fn(function* (
     );
   const moved: Moved = {
     before: state,
-    after: prediction.state,
     command,
-    events: prediction.events,
+    ...(prediction._tag === "Rejected"
+      ? { after: state, events: [], rejection: prediction.rejection }
+      : { after: prediction.state, events: prediction.events }),
     context: context as Context.Context<never>,
   };
   const holds = yield* attempt(`${kept.what} threw`, () => kept.holds(moved));
@@ -236,8 +247,9 @@ const replay = Effect.fn(function* (
       command,
       context: read,
       now,
-      events: prediction.events,
-      after: prediction.state,
+      events: moved.events,
+      after: moved.after,
+      ...(prediction._tag === "Rejected" ? { rejection: prediction.rejection } : {}),
       ...kept.shown?.(moved),
     },
   };

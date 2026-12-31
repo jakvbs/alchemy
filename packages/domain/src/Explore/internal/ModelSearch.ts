@@ -170,7 +170,7 @@ export interface Found {
     readonly aggregate: string;
     readonly name: string;
     /** An invariant is about a state, a transition about one step. */
-    readonly kind: "invariant" | "transition";
+    readonly kind: "invariant" | "transition" | "outcome";
     readonly broken: Story | undefined;
     readonly proved: boolean;
     /** The states reached in which it was looked at. */
@@ -472,9 +472,10 @@ interface Agg {
   readonly definition: Paths.Definition;
   readonly commands: ReadonlyArray<CommandClass>;
   readonly initial: V;
-  /** The names of its invariants, then of its transitions. */
+  /** The names of its invariants, transitions and outcome rules. */
   readonly invariants: ReadonlyArray<string>;
   readonly transitions: ReadonlySet<string>;
+  readonly outcomes: ReadonlySet<string>;
   /** The real invariants, on a state. */
   readonly real: Readonly<Record<string, (state: unknown) => boolean>>;
   /** The real invariants and transitions, on a step. */
@@ -879,6 +880,7 @@ export const locate = Effect.fn(function* (
       initial: lift(cls.definition.initial),
       invariants: Paths.ruleNames(definition),
       transitions: new Set(Paths.transitionNames(definition)),
+      outcomes: new Set(Paths.outcomeNames(definition)),
       real: (cls.definition.invariants ?? {}) as unknown as Record<
         string,
         (state: unknown) => boolean
@@ -1613,6 +1615,7 @@ const searchWith = Effect.fn(function* (
     const rows = ownRows.get(agg)!;
     for (const name of agg.invariants)
       if (
+        !agg.outcomes.has(name) &&
         rows.some((row) => row.verdicts.get(name)?._tag === "Violated") &&
         rows.every((row) => row.verdicts.get(name)?._tag !== "Misread")
       )
@@ -1668,7 +1671,8 @@ const searchWith = Effect.fn(function* (
     if (!agg) return kept.get(owner)?.has(name) === true;
     return (
       agg.commands.every((command) => kept.get(`${owner}.${command.tag}`)?.has(name) === true) &&
-      readers(agg).every((decision) => kept.get(`${owner}.${decision.name}`)?.has(name) === true)
+      (agg.outcomes.has(name) ||
+        readers(agg).every((decision) => kept.get(`${owner}.${decision.name}`)?.has(name) === true))
     );
   };
   /**
@@ -1679,7 +1683,7 @@ const searchWith = Effect.fn(function* (
   const settled = (agg: Agg): boolean =>
     closed.has(agg) &&
     agg.invariants
-      .filter((name) => !agg.transitions.has(name))
+      .filter((name) => !agg.transitions.has(name) && !agg.outcomes.has(name))
       .every((name) => provedBy(agg.name, name));
   const relationRows =
     located.rules.relations.length > 0 && located.rules.definition
@@ -2447,6 +2451,15 @@ const searchWith = Effect.fn(function* (
         );
         const applied = step.applied;
         const at = sequence.trail.length;
+        const checks =
+          agg.invariants.length > 0
+            ? yield* Paths.commandChecks(
+                interpreter,
+                agg.definition,
+                step,
+                kept.get(`${agg.name}.${command.tag}`),
+              )
+            : [];
         if (applied._tag !== "Changed") {
           sequence.trail.push({
             agg,
@@ -2455,26 +2468,12 @@ const searchWith = Effect.fn(function* (
             label,
             inputs: step.inputs,
             applied,
-            checks: [],
+            checks,
             emitted: [],
             ...sent,
           });
           return applied;
         }
-        const checks =
-          agg.invariants.length > 0
-            ? yield* Paths.checks(
-                interpreter,
-                agg.definition,
-                applied.state,
-                {
-                  before: instance.state,
-                  command: step.inputs.command,
-                  events: applied.events,
-                },
-                kept.get(`${agg.name}.${command.tag}`),
-              )
-            : [];
         sequence.instances[index] = {
           ...instance,
           state: applied.state,
@@ -3756,6 +3755,19 @@ const searchWith = Effect.fn(function* (
             }),
         };
         if (ran._tag === "Rejected") {
+          if (!decision && slot) {
+            const moved: Check.Moved = {
+              before: slot.state,
+              after: slot.state,
+              command,
+              events: [],
+              rejection: ran.rejection,
+              context: context as Context.Context<never>,
+            };
+            for (const name of slot.agg.outcomes)
+              if (!slot.agg.rules[name]!(moved))
+                breaks.push({ name: `${slot.agg.name}.${name}`, at });
+          }
           story.push({
             ...who,
             command,
@@ -3783,8 +3795,10 @@ const searchWith = Effect.fn(function* (
           part.slot.state = part.after;
           part.slot.version += part.events.length;
           part.slot.events.push(...part.events);
-          for (const [name, holds] of Object.entries(part.slot.agg.rules))
+          for (const [name, holds] of Object.entries(part.slot.agg.rules)) {
+            if (decision && part.slot.agg.outcomes.has(name)) continue;
             if (holds(moved) !== true) breaks.push({ name: `${part.slot.agg.name}.${name}`, at });
+          }
         }
         for (const name of ran.broke) breaks.push({ name: `${decision!.name}.${name}`, at });
         /** The version of the instance whose events the views are being fed. */
@@ -4112,8 +4126,9 @@ const searchWith = Effect.fn(function* (
 
       const open: Array<string> = [];
       for (const [at, entry] of played.trail.entries()) {
-        if (at < from || entry.applied._tag !== "Changed") continue;
-        states++;
+        if (at < from) continue;
+        if (entry.applied._tag === "Changed") states++;
+        else if (entry.checks.length === 0) continue;
         // Each rule a step has to keep, under the name the report gives it, and what proves it.
         const checked = entry.decided
           ? [
@@ -5576,6 +5591,11 @@ const searchWith = Effect.fn(function* (
             ),
           }
         : undefined;
+    const kindOf = (owner: string, name: string) => {
+      const agg = aggs.find((a) => a.name === owner);
+      if (agg?.outcomes.has(name)) return "outcome" as const;
+      return !agg || agg.transitions.has(name) ? ("transition" as const) : ("invariant" as const);
+    };
     const found: Found = {
       ...(shared ? { shared } : {}),
       ...(focused ? { focused } : {}),
@@ -5590,10 +5610,7 @@ const searchWith = Effect.fn(function* (
       invariants: [...broken.values()].map((entry) => ({
         aggregate: entry.aggregate,
         name: entry.name,
-        kind:
-          aggs.find((agg) => agg.name === entry.aggregate)?.transitions.has(entry.name) === false
-            ? ("invariant" as const)
-            : ("transition" as const),
+        kind: kindOf(entry.aggregate, entry.name),
         broken: entry.story,
         proved: !entry.story && byClass.size > 0 && provedBy(entry.aggregate, entry.name),
         states: looked.get(`${entry.aggregate}.${entry.name}`) ?? 0,

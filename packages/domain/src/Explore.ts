@@ -601,10 +601,10 @@ const held = (
   invariant: {
     readonly proved: boolean;
     readonly states: number;
-    readonly kind: "invariant" | "transition";
+    readonly kind: "invariant" | "transition" | "outcome";
   },
 ) =>
-  invariant.kind === "transition"
+  invariant.kind !== "invariant"
     ? invariant.proved
       ? `✓ ${name} holds on every step: no command can break it`
       : invariant.states > 0

@@ -60,6 +60,35 @@ transitions: {
 },
 ```
 
+## Say when a command must record an event
+
+A transition checks a step that recorded events. If a command accidentally returns
+`[]` or refuses a valid request, there is no recorded step to check. Put a rule
+under `outcomes` to check every result of the aggregate's own commands.
+
+Suppose a price feed accepts a quote observed at the same time as the previous
+one. It ignores an older quote and refuses a negative price.
+
+```typescript
+outcomes: {
+  RecordCurrentQuote: ({ before, command, events, rejection }) => {
+    if (command.price < 0) return rejection?._tag === "InvalidPrice";
+    const current = before.observedAt === null || command.observedAt >= before.observedAt;
+    return rejection === undefined && events.length === (current ? 1 : 0);
+  },
+},
+```
+
+The rule also receives `after`. For both a refusal and an accepted no-op,
+`after` equals `before` and `events` is empty. Only a refusal supplies a
+`rejection`. A handler that throws has failed to return a result.
+
+Give each rule a distinct name across `invariants`, `transitions` and `outcomes`.
+Use `Verify.aggregate` for one aggregate or `Verify.replay` for a model.
+Both use Z3. The native engine used by `Verify.model` reports an error for a
+model with outcome rules. A [decision](/domain/decision) that writes on an
+aggregate has its own command and does not run that aggregate's outcome rules.
+
 ## Say what a decision must keep
 
 A [decision](/domain/decision) changes several instances in one step, so it can state a rule about them together. Its `transitions` are given every state it read, before and after, under the names in `reads`.

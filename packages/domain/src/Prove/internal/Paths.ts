@@ -41,7 +41,12 @@ export type Outcome =
    * The command was rejected, or recorded nothing: the state is what it was.
    * With `defect`, its handler died, and `rejection` is what it threw.
    */
-  | { readonly _tag: "Unchanged"; readonly rejection?: V; readonly defect?: true }
+  | {
+      readonly _tag: "Unchanged";
+      readonly rejection?: V;
+      readonly defect?: true;
+      readonly checks: ReadonlyArray<Check>;
+    }
   /** The state after the command's events, and each invariant on it as a formula. */
   | {
       readonly _tag: "Changed";
@@ -949,14 +954,16 @@ export interface Check {
 
 /** The step a command took, as a transition is given it. */
 export interface Taken {
+  /** Present only for an aggregate's own commands. Value.undef means accepted. */
+  readonly rejection?: V;
   readonly before: V;
   readonly command: V;
   readonly events: ReadonlyArray<V>;
 }
 
 /**
- * Every invariant on a state, as a formula, and with the step that left the
- * state, every transition on that step. Each may split the path. One named
+ * The rules on a state or command, as formulas. A step without a write
+ * checks only outcome rules. Each rule may split the path. One named
  * in `proved` is not read again: it is true.
  */
 export const checks: (
@@ -1009,18 +1016,45 @@ export const checks: (
       made.push({ name, condition: condition as Result.Result<string, Value.NotTranslated> });
     }
   });
-  yield* each(key, [state]);
-  if (taken)
-    yield* each("transitions", [
-      Value.obj({
-        before: taken.before,
-        after: state,
-        command: taken.command,
-        events: { _tag: "Arr", items: [...taken.events] },
-      }),
-    ]);
+  const recorded = taken !== undefined && taken.events.length > 0;
+  if (!taken || recorded) yield* each(key, [state]);
+  if (taken) {
+    const step = {
+      before: taken.before,
+      after: state,
+      command: taken.command,
+      events: { _tag: "Arr", items: [...taken.events] } as const,
+    };
+    if (recorded) yield* each("transitions", [Value.obj(step)]);
+    if (taken.rejection !== undefined && property(definition, "outcomes"))
+      yield* each("outcomes", [Value.obj({ ...step, rejection: taken.rejection })]);
+  }
   return made;
 });
+
+/** One set of rules for induction and both searches, including paths without a write. */
+export const commandChecks = (
+  interpreter: Interpreter,
+  definition: Definition,
+  { inputs, applied }: Step,
+  proved?: ReadonlySet<string>,
+): Eval<ReadonlyArray<Check>> => {
+  if (applied._tag === "Rejected" && applied.defect) return Effect.succeed([]);
+  const changed = applied._tag === "Changed";
+  if (!changed && !property(definition, "outcomes")) return Effect.succeed([]);
+  return checks(
+    interpreter,
+    definition,
+    changed ? applied.state : inputs.state,
+    {
+      before: inputs.state,
+      command: inputs.command,
+      events: changed ? applied.events : [],
+      rejection: applied._tag === "Rejected" ? applied.rejection : Value.undef,
+    },
+    proved,
+  );
+};
 
 /**
  * Run one command along one path: assume every invariant on any state the
@@ -1063,23 +1097,21 @@ export const path = (
       "",
     );
     inputs = stepped.inputs;
+    const checked = yield* commandChecks(interpreter, definition, stepped);
     if (stepped.applied._tag === "Rejected")
       return {
         _tag: "Unchanged",
+        checks: checked,
         rejection: stepped.applied.rejection,
         ...(stepped.applied.defect ? { defect: true } : {}),
       } as const;
-    if (stepped.applied._tag !== "Changed") return { _tag: "Unchanged" } as const;
+    if (stepped.applied._tag !== "Changed") return { _tag: "Unchanged", checks: checked } as const;
     const after = stepped.applied.state;
     return {
       _tag: "Changed",
       events: stepped.applied.events,
       after,
-      checks: yield* checks(interpreter, definition, stepped.applied.state, {
-        before: state,
-        command: stepped.inputs.command,
-        events: stepped.applied.events,
-      }),
+      checks: checked,
       fits: Symbolic.fits(stepped.applied.state, stateAst, run),
       unread: Symbolic.unread(definition.state, "state").filter(
         (check) => !same(at(state, check.path), at(after, check.path)),
@@ -1091,7 +1123,7 @@ export const path = (
     Effect.catchTags({
       Infeasible: () => Effect.succeed<Outcome>({ _tag: "Infeasible" }),
       NotTranslated: (error) => Effect.succeed<Outcome>({ _tag: "Stopped", error }),
-      Rejected: () => Effect.succeed<Outcome>({ _tag: "Unchanged" }),
+      Rejected: () => Effect.succeed<Outcome>({ _tag: "Unchanged", checks: [] }),
     }),
     Effect.map((outcome) => ({ run, inputs, outcome })),
   );
@@ -1152,11 +1184,11 @@ export const namesOf = (definition: Definition, key: string): ReadonlyArray<stri
 };
 
 /**
- * An invariant or a transition of the definition, as its file writes it: the
+ * A rule of the definition, as its file writes it: the
  * function, or what stands where one would be.
  */
 export const ruleNode = (definition: Definition, name: string): Node | undefined => {
-  for (const key of ["invariants", "transitions"]) {
+  for (const key of ["invariants", "transitions", "outcomes"]) {
     const node = property(definition, key);
     const found =
       node?.type === "ObjectExpression"
@@ -1196,29 +1228,44 @@ export const invariantNames = (definition: Definition): ReadonlyArray<string> =>
 export const transitionNames = (definition: Definition): ReadonlyArray<string> =>
   namesOf(definition, "transitions");
 
-/** The names of everything a command must keep: the invariants, then the transitions. */
-export const ruleNames = (definition: Definition): ReadonlyArray<string> => [
+/** Rules that apply even if a command records nothing. */
+export const outcomeNames = (definition: Definition): ReadonlyArray<string> =>
+  namesOf(definition, "outcomes");
+
+/** What every writer must keep, including a decision that writes on the aggregate. */
+export const writeRules = (definition: Definition): ReadonlyArray<string> => [
   ...invariantNames(definition),
   ...transitionNames(definition),
 ];
 
+/** What the aggregate's own commands must keep. */
+export const ruleNames = (definition: Definition): ReadonlyArray<string> => [
+  ...writeRules(definition),
+  ...outcomeNames(definition),
+];
+
 /**
- * The invariants and transitions a class has that the definition read from
- * its file does not declare, and the names both use.
+ * The rules a class has that its file does not declare, and names shared
+ * between kinds of rule. The proof tables key rules by name.
  */
 export const unread = (
   definition: Definition,
   declared: {
     readonly invariants?: { readonly [name: string]: unknown } | undefined;
     readonly transitions?: { readonly [name: string]: unknown } | undefined;
+    readonly outcomes?: { readonly [name: string]: unknown } | undefined;
   },
 ): ReadonlyArray<string> => {
   const invariants = new Set(invariantNames(definition));
   const transitions = new Set(transitionNames(definition));
+  const outcomes = new Set(outcomeNames(definition));
   return [
     ...Object.keys(declared.invariants ?? {}).filter((name) => !invariants.has(name)),
     ...Object.keys(declared.transitions ?? {}).filter(
       (name) => !transitions.has(name) || invariants.has(name),
+    ),
+    ...Object.keys(declared.outcomes ?? {}).filter(
+      (name) => !outcomes.has(name) || transitions.has(name) || invariants.has(name),
     ),
   ];
 };

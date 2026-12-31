@@ -4,7 +4,7 @@ import * as Symbolic from "@alchemy.run/symbolic/Symbolic";
  * sequence that breaks the rest, and runs every sequence it finds on the real
  * model in memory.
  *
- * - An aggregate's invariants and transitions are proved for every state and
+ * - An aggregate's invariants, transitions and outcomes are proved for every state and
  *   every input, where a solver can decide them.
  * - The others, the model's invariants and what it says holds in the end are
  *   checked in every sequence of a few commands callers can send, with the
@@ -309,6 +309,7 @@ export interface ReplayRule {
   readonly kind:
     | "invariant"
     | "transition"
+    | "outcome"
     | "model invariant"
     | "relation"
     | "eventually"
@@ -2240,7 +2241,7 @@ export interface Unproved {
 
 export interface AggregateReport {
   readonly aggregate: string;
-  /** Its invariants and transitions, and how far each is known to hold. */
+  /** Its invariants, transitions and outcomes, and how far each is known to hold. */
   readonly rules: ReadonlyArray<
     Omit<ReplayRule, "story" | "unproved"> & {
       /**
@@ -2338,8 +2339,8 @@ const renderAggregate = (report: AggregateReport): string => {
 };
 
 /**
- * Verify one aggregate: prove each invariant and transition for every state
- * and every input, and search every sequence of a few commands for one that
+ * Verify one aggregate: prove its invariants, transitions and outcomes for
+ * every state and every input, and search every sequence of a few commands for one that
  * breaks a rule the solver could not decide. It fails with the report when a
  * rule is broken or part of the check was not done.
  *
@@ -2388,7 +2389,7 @@ export const aggregate = (
       ...(options.budget === undefined ? {} : { budget: options.budget }),
     }).pipe(Effect.mapError(failed));
     const rules: AggregateReport["rules"] = explored.invariants.map((rule) => {
-      const proved = [...proof.invariants, ...proof.transitions].find(
+      const proved = [...proof.invariants, ...proof.transitions, ...proof.outcomes].find(
         (proved) => proved.name === rule.name,
       );
       const verdicts = proved?.commands;
@@ -2494,7 +2495,8 @@ export const render = (report: Report | ReplayReport | AggregateReport): string 
         const why = rule.unproved;
         if (!why) return [`  ✓ ${rule.name}`];
         const verdict = why.verdict;
-        const own = rule.kind === "invariant" || rule.kind === "transition";
+        const own =
+          rule.kind === "invariant" || rule.kind === "transition" || rule.kind === "outcome";
         return [
           `  ✓ ${rule.name}`,
           ...(verdict._tag === "Violated"

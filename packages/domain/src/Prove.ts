@@ -191,6 +191,8 @@ export interface Report {
     /** An invariant that makes it proved, as for an invariant. */
     readonly suggested: Suggest.Suggestion | undefined;
   }>;
+  /** Results of the aggregate's own commands, including no-ops and refusals. */
+  readonly outcomes: Report["transitions"];
   /**
    * The checks of the state's and the commands' schemas the prover does not
    * read, each with the part it is on. A value such a check refuses may be
@@ -275,7 +277,7 @@ export const report = Effect.fn(
       rows.push({
         ...row,
         verdicts: new Map(
-          Paths.ruleNames(definition).map((name) => [
+          Paths.writeRules(definition).map((name) => [
             name,
             row.verdicts.get(Induction.ruleOf(aggregate.aggregateName, name)) ?? {
               _tag: "Proved",
@@ -290,7 +292,7 @@ export const report = Effect.fn(
     // may be one no sequence reaches, and an invariant that says so is looked for.
     const suggested = new Map<string, Suggest.Suggestion | undefined>();
     if (options.suggest !== false && (options.decisions ?? []).length === 0)
-      for (const name of Paths.ruleNames(definition))
+      for (const name of Paths.writeRules(definition))
         if (
           rows.some((row) => row.verdicts.get(name)?._tag === "Violated") &&
           rows.every((row) => row.verdicts.get(name)?._tag !== "Misread")
@@ -299,6 +301,12 @@ export const report = Effect.fn(
             name,
             yield* Suggest.suggest(solver, interpreter, aggregate, definition, name),
           );
+    const commandsFor = (name: string, writers: ReadonlyArray<Induction.Row>) =>
+      writers.map((row) => ({
+        command: row.command,
+        verdict: row.verdicts.get(name)!,
+        paths: row.paths,
+      }));
     const made: Report = {
       aggregate: aggregate.aggregateName,
       initial: Schema.is(aggregate.definition.state)(initial),
@@ -317,23 +325,20 @@ export const report = Effect.fn(
           Effect.map((holds) => ({
             name,
             initial: holds,
-            commands: rows.map((row) => ({
-              command: row.command,
-              verdict: row.verdicts.get(name)!,
-              paths: row.paths,
-            })),
+            commands: commandsFor(name, rows),
             suggested: suggested.get(name),
           })),
         ),
       ),
       transitions: Paths.transitionNames(definition).map((name) => ({
         name,
-        commands: rows.map((row) => ({
-          command: row.command,
-          verdict: row.verdicts.get(name)!,
-          paths: row.paths,
-        })),
+        commands: commandsFor(name, rows),
         suggested: suggested.get(name),
+      })),
+      outcomes: Paths.outcomeNames(definition).map((name) => ({
+        name,
+        commands: commandsFor(name, own),
+        suggested: undefined,
       })),
       unread: [
         ...Symbolic.unread(aggregate.definition.state, "state"),
@@ -378,7 +383,7 @@ export const proved = (report: Report): boolean =>
     (invariant) =>
       invariant.initial && invariant.commands.every((c) => c.verdict._tag === "Proved"),
   ) &&
-  report.transitions.every((transition) =>
+  [...report.transitions, ...report.outcomes].every((transition) =>
     transition.commands.every((c) => c.verdict._tag === "Proved"),
   );
 
@@ -439,7 +444,9 @@ const detail = (verdict: Verdict): ReadonlyArray<string> => {
       const c = verdict.counterexample;
       return table([
         ...inputsOf(c),
-        ["events", c.events.map(Symbolic.show).join(", ")],
+        c.rejection === undefined
+          ? ["events", c.events.map(Symbolic.show).join(", ") || "[]"]
+          : ["rejection", Symbolic.show(c.rejection)],
         ["after", Symbolic.show(c.after)],
       ]);
     }
@@ -465,7 +472,7 @@ export const render = (report: Report): string => {
   const lines: Array<string> = [
     `${report.aggregate}: ${report.invariants.length} invariants, ${
       report.transitions.length > 0 ? `${report.transitions.length} transitions, ` : ""
-    }${report.commands.length} commands`,
+    }${report.outcomes.length === 1 ? "1 outcome, " : report.outcomes.length > 0 ? `${report.outcomes.length} outcomes, ` : ""}${report.commands.length} commands`,
     "",
   ];
   const section = (
@@ -511,7 +518,7 @@ export const render = (report: Report): string => {
         : ["proved only from a state in the schema, and the initial state is not in it"];
   for (const invariant of report.invariants)
     section(invariant.name, invariant.initial, invariant.commands, open, invariant.suggested);
-  for (const transition of report.transitions)
+  for (const transition of [...report.transitions, ...report.outcomes])
     section(transition.name, undefined, transition.commands, open, transition.suggested);
   for (const c of report.commands)
     if (c.dies) lines.push(`✗ ${c.command} dies`, ...died(c.dies).map((line) => `    ${line}`), "");
