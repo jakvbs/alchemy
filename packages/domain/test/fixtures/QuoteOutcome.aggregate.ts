@@ -160,15 +160,3 @@ export class StaleRefused extends Domain.Aggregate("StaleRefused", {
     RefusesExactlyUnacceptableQuotes: outcomes.RefusesExactlyUnacceptableQuotes,
   },
 }) {}
-
-export class Feed extends Domain.Model("Feed", {
-  aggregates: [BoundaryRefused],
-}) {}
-
-export class FeedApi extends Domain.Api("FeedApi", {
-  model: Feed,
-  commands: ["RecordQuote"],
-  views: [],
-  streams: [],
-  queries: [],
-}) {}

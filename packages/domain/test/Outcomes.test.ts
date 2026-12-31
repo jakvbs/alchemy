@@ -1,3 +1,4 @@
+import * as Domain from "@alchemy.run/domain";
 import type * as Aggregate from "@alchemy.run/domain/Aggregate";
 import * as Native from "@alchemy.run/domain/Native";
 import * as Verify from "@alchemy.run/domain/Verify";
@@ -6,8 +7,6 @@ import { assert, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import {
   BoundaryRefused,
-  Feed,
-  FeedApi,
   MAX_SKEW_MS,
   QuoteOutcome,
   type RecordQuote,
@@ -106,6 +105,18 @@ it.effect(
   60_000,
 );
 
+class Feed extends Domain.Model("Feed", {
+  aggregates: [BoundaryRefused],
+}) {}
+
+class FeedApi extends Domain.Api("FeedApi", {
+  model: Feed,
+  commands: ["RecordQuote"],
+  views: [],
+  streams: [],
+  queries: [],
+}) {}
+
 it.effect("model replay checks an outcome when the first command is rejected", () =>
   Effect.gen(function* () {
     const report = yield* Verify.replayed(Feed, { apis: [FeedApi], depth: 1 });
@@ -121,7 +132,7 @@ it.effect("the native backend cannot silently skip outcome rules", () =>
   Effect.gen(function* () {
     const failure = yield* Effect.flip(
       Native.check(Feed, {
-        source: new URL("./fixtures/QuoteOutcome.aggregate.ts", import.meta.url),
+        source: new URL(import.meta.url),
         apis: [FeedApi],
         binary: "/no-binary-required",
       }),
