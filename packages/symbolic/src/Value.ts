@@ -498,11 +498,14 @@ export class Run {
   label = "";
   private readonly decided = new Map<string, boolean>();
 
-  constructor(
-    private readonly prefix: ReadonlyArray<number>,
-    /** Picks at a choice the prefix does not make: without it, the first option. */
-    private readonly pick?: (of: number) => number,
-  ) {}
+  private readonly prefix: ReadonlyArray<number>;
+  /** Picks at a choice the prefix does not make: without it, the first option. */
+  private readonly pick: ((of: number) => number) | undefined;
+
+  constructor(prefix: ReadonlyArray<number>, pick?: (of: number) => number) {
+    this.prefix = prefix;
+    this.pick = pick;
+  }
 
   /**
    * A run that goes on from the end of this one: what holds here holds there,

@@ -49,7 +49,7 @@ git checkout -b release/prep-$(date +%Y-%m-%d) origin/main
 git log -1 --format='%H %s' origin/main      # record as "Base" in STATE.md
 git submodule update --init -- submodules/distilled
 pnpm install
-bun --version && node -v                     # must match package.json devEngines (bun 1.3.13, node 24)
+bun --version && node -v                     # must match package.json devEngines (bun 1.3.13, node ^26.4.0)
 set -a; source .env; set +a                  # pnpm download:env if missing
 mkdir -p /tmp/release
 pnpm exec tsrs -b                            # REQUIRED before live runs: emits distilled lib/
@@ -57,7 +57,7 @@ pnpm exec tsrs -b                            # REQUIRED before live runs: emits 
 
 - If the global bun or node doesn't match, install a private copy
   (`mkdir -p /tmp/bun1313 && (cd /tmp/bun1313 && npm i --no-save bun@1.3.13)`,
-  same for `node@24`) and put its `node_modules/.bin` first on `PATH`. A
+  same for `node@26`) and put its `node_modules/.bin` first on `PATH`. A
   version warning from pnpm breaks `scripts/ensure-built.ts`.
 - Env doesn't persist between shell calls. Put the `PATH` exports and the
   `.env` sourcing in `/tmp/release/env.sh` and source it before every command,

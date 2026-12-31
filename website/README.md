@@ -4,16 +4,13 @@ This workspace contains the customer-facing docs site for Alchemy Effect.
 
 ## Build Pipeline
 
-The site is intentionally split into independent steps:
+`pnpm build` generates brand assets, the API reference and the LLM text
+exports before building the Astro site and its Pagefind index. `pnpm docs:check`
+skips Open Graph image rendering. Both builds run through `build:astro`.
 
-1. `pnpm build:reference` generates Zola-compatible API reference pages from the TypeScript source tree.
-2. `pnpm build:assets` compiles the shared Tailwind CSS and the custom browser JavaScript bundle.
-3. `pnpm build:site` renders the site with Zola.
-4. `pnpm build:search` indexes the built HTML with Pagefind.
-5. `alchemy.run.ts` deploys the final `dist/` directory through `Cloudflare.Website.StaticSite(...)`.
-
-This keeps the large markdown corpus on a Rust-first rendering path while still
-allowing a modern custom UI.
+On Node 26, V8 can exhaust its JSON serializer buffer while bundling the
+reference pages. The shared build command disables that fast path for
+Astro only. Recheck a full reference build before removing the flag.
 
 ## Local Commands
 
