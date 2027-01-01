@@ -346,7 +346,7 @@ const withdraw = Effect.fn(function* (tx: Transaction, command: WithdrawMoney) {
 });
 ```
 
-Lock the state before you decide, and save the next one in the same transaction. Two commands for one account are then still decided one after the other. What [verification](/domain/verifying-models) proves about the aggregate holds for the rows too, as they change only through it.
+Lock the state before you decide, and save the next one in the same transaction. Two commands for one account are then still decided one after the other. When `decide` reads `ctx.version`, or `evolve` reads `envelope.seq`, also store how many events the state has and pass it as `{ version }`. What [verification](/domain/verifying-models) proves about the aggregate holds for the rows too, as they change only through it.
 
 No platform runs here, so nothing records the events or gives them to views, policies and sagas. Host the model when you need those.
 

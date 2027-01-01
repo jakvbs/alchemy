@@ -6,7 +6,9 @@ import * as Exit from "effect/Exit";
 import * as TestClock from "effect/testing/TestClock";
 import { Cleared, Clear, Counter, Operator } from "./fixtures/Counter.aggregate.ts";
 import { Dispatch, Hold } from "./fixtures/Dispatch.aggregate.ts";
+import { idOf } from "./fixtures/hash.ts";
 import { Lapsed, Lease, Renew, Renewed } from "./fixtures/Lease.aggregate.ts";
+import { Start, Ticket } from "./fixtures/Ticket.aggregate.ts";
 
 // An aggregate decides a command on a state the caller stores, without a
 // platform: an SQL row, for example.
@@ -41,6 +43,15 @@ it.effect("a handler reads the context its command's middleware would provide", 
       state: { count: 0 },
     });
   }).pipe(Effect.provideService(Operator, { admin: true })),
+);
+
+it.effect("the events continue from the version the caller stored with the state", () =>
+  Effect.gen(function* () {
+    const start = new Start({ target: "t-1" });
+    const first = yield* Ticket.decide(Ticket.definition.initial, start);
+    const second = yield* Ticket.decide(first.state, start, { version: first.events.length });
+    expect(second.state).toEqual({ open: true, runs: 2, lastRun: idOf(2) });
+  }),
 );
 
 it.effect("a handler that only a server could finish is a defect", () =>

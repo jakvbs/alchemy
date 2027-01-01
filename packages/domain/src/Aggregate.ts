@@ -812,6 +812,9 @@ export const predict = (
   return { _tag: "Accepted", events: judged.events, envelopes, state: next };
 };
 
+/** Options for {@link decide}: what {@link predict} takes, except the time and the context, which Effect gives. */
+export type DecideOptions = Omit<PredictBase, "now">;
+
 /** What a command did to a state the caller stores: the events it records, and the state they leave. */
 export interface Decided<State, Ev> {
   readonly events: ReadonlyArray<Ev>;
@@ -828,8 +831,10 @@ export const decide = Effect.fnUntraced(function* (
   aggregate: Any,
   state: unknown,
   command: { readonly _tag: string },
+  options?: DecideOptions,
 ) {
   const outcome = predict(aggregate, state, command, {
+    ...options,
     now: yield* DateTime.now,
     context: yield* Effect.context<never>(),
   });
@@ -1157,8 +1162,13 @@ export const make = <
       return predict(this, state, command, options);
     }
     /** Decide a command on a stored state. See {@link decide}. */
-    static decide(this: Any, state: unknown, command: { readonly _tag: string }) {
-      return decide(this, state, command);
+    static decide(
+      this: Any,
+      state: unknown,
+      command: { readonly _tag: string },
+      options?: DecideOptions,
+    ) {
+      return decide(this, state, command, options);
     }
   } as unknown as AggregateClass<Name, Resolved<Id, S, C, X>> & IdCodec<Id>;
 };
@@ -1291,6 +1301,7 @@ export interface AggregateClass<
     this: Self,
     state: StateOf<Self>,
     command: Cmd,
+    options?: DecideOptions,
   ): Effect.Effect<
     Decided<StateOf<Self>, InstanceOf<CommandClassOf<Self["definition"], Cmd>["events"][number]>>,
     InstanceOf<CommandClassOf<Self["definition"], Cmd>["rejects"][number]>,
