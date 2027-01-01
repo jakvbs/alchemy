@@ -1,5 +1,7 @@
 # alchemy
 
+Before designing, implementing, or reviewing changes to this fork, read [Legible's engineering principles](./ENGINEERING.md).
+
 Alchemy Effect is an Infrastructure-as-Effects (IaE) framework that extends Infrastructure-as-Code (IaC) by combining business logic and infrastructure config into a single, type-safe program expressed as Effects.
 
 It includes a core IaC engine built with Effect. Effect provides the foundation for type-safe, composable, and testable infrastructure programs. It brings errors into the type-system and provides declarative/composable retry logic that ensure proper and reliable handling of failures.
