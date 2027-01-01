@@ -82,3 +82,113 @@ Verify the enforcement mechanisms themselves.
 
 When a standard obstructs a better solution, revisit its purpose
 and implementation before introducing an exception.
+
+## Design
+
+Design is an iterative process of understanding a problem,
+discovering its underlying concepts, and finding the simplest
+structure that expresses them.
+
+Revisit earlier assumptions whenever new evidence challenges them.
+
+### Understand the Problem First
+
+Start with a conversation. Interview the people who understand
+the problem and the people affected by it.
+
+Establish the underlying need, motivation, constraints, scope,
+and observable criteria for success.
+
+Develop a shared understanding by expressing the problem in your
+own words. Adapt the depth of discovery and the need for explicit
+confirmation to the scope, ambiguity, and consequences of the task.
+
+### Explore Existing Knowledge
+
+Investigate prior work, existing implementations, relevant
+literature, and established approaches.
+
+Look beyond the immediate domain. Seek analogous problems and
+solutions across disciplines.
+
+Identify the fundamental mechanisms behind each approach and
+the assumptions under which it works.
+
+Scale the depth of research to the complexity of the problem.
+
+### Model Behavior Through Examples
+
+Describe how the process unfolds in the real world.
+Explore the desired behavior through concrete scenarios.
+
+Vary individual conditions to uncover hidden assumptions,
+boundary cases, failure modes, and invariants.
+
+Use events, state machines, and simulations to explore behavior
+that is difficult to understand through examples alone.
+
+Turn the scenarios that define the intended behavior into
+executable specifications as the design matures.
+
+### Establish a Ubiquitous Language
+
+Give each domain concept a precise name and meaning within
+its context.
+
+Use the same terminology consistently across conversations,
+models, code, tests, and documentation.
+
+Maintain a small glossary of terms that require shared
+understanding. Encode meaningful distinctions in the type system
+and enforce terminology through automated checks where practical.
+
+### Discover Independent Concepts
+
+Discover concepts by identifying independent purposes within
+the behavior of the system.
+
+Give each concept ownership of its state, operations, and
+invariants. Make it understandable, executable, and verifiable
+in isolation.
+
+Enforce independence between concepts. Express all coordination
+through explicit synchronizations.
+
+Share identity types across product concepts that refer to the
+same domain entities. Parameterize reusable framework concepts
+over those identities.
+
+Derive consistency requirements from domain invariants.
+Prefer atomic coordination when the costs are comparable.
+For eventual consistency, define acceptable delays and recovery
+mechanisms.
+
+Reconsider concept boundaries when two concepts routinely
+require atomic changes to their state.
+
+### Separate Architecture from Deployment
+
+Start with a modular monolith.
+
+Define logical boundaries independently of processes, storage,
+and deployment topology.
+
+Introduce distribution when a concrete requirement justifies
+its complexity. Preserve domain semantics and verify the required
+guarantees under the new failure modes.
+
+### Preserve Program Theory
+
+Keep the team capable of explaining how the system works,
+why it was designed this way, which alternatives were considered,
+and how it can evolve.
+
+Maintain a single authoritative source for each piece of knowledge.
+Derive or reference additional representations whenever possible.
+
+Preserve significant decisions, their rationale, and their
+trade-offs. Keep executable knowledge close to the implementation.
+
+Proactively share discoveries that materially change the team's
+understanding of the system. Explain their significance at natural
+checkpoints and continue working whenever human input is unnecessary.
