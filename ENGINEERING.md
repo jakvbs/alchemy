@@ -192,3 +192,93 @@ trade-offs. Keep executable knowledge close to the implementation.
 Proactively share discoveries that materially change the team's
 understanding of the system. Explain their significance at natural
 checkpoints and continue working whenever human input is unnecessary.
+
+## Implementation
+
+### Start with the Consumer
+
+Design APIs through their intended use in real applications.
+Evaluate ergonomics, readability, and composability before
+implementing the underlying mechanisms.
+
+### Develop Incrementally
+
+Start with a technical spike when uncertainty warrants it.
+
+Define types, schemas, and contracts first. Turn the intended
+behavior and invariants into executable specifications.
+Implement through successive Red–Green–Refactor cycles.
+
+In products, deliver the smallest complete user scenario.
+In the framework, deliver the smallest independently useful
+and verifiable concept or primitive.
+
+Each increment must meet the applicable engineering standards.
+
+### Embrace Effect
+
+Use Effect as our standard library throughout the system.
+
+Model the domain with Schema. Maximize type inference.
+Keep pure computations pure and isolate interactions with
+the outside world behind explicit capabilities.
+
+Use Effect primitives consistently, including for collections,
+control flow, arithmetic, comparisons, and logical operations.
+Preserve the intended semantics and evaluation behavior.
+
+Treat this degree of consistency as an experiment.
+Relax individual constraints when concrete evidence
+demonstrates their limitations.
+
+### Extend the Foundation
+
+Understand existing primitives before introducing new ones.
+
+Implement missing reusable mechanisms in Alchemy.
+When a primitive naturally belongs in Effect, develop it
+in our Effect fork and pursue an upstream contribution.
+
+Maintain a single development trunk for each framework.
+Alchemy and every product consume pinned versions of our
+Effect fork. Upgrade deliberately after verification.
+
+### Refactor Proactively
+
+Continuously improve the codebase, including opportunities
+beyond the immediate task when their correctness can be
+independently verified.
+
+Remove unnecessary complexity, eliminate redundancy,
+improve naming, and simplify abstractions at their source.
+
+Isolate substantial independent refactorings in separate
+commits. Use dedicated improvement sessions for systematic
+optimization across the codebase.
+
+### Experiment Empirically
+
+Scale experimentation with complexity, uncertainty,
+and the consequences of a wrong decision.
+
+Start with the simplest viable solution. Compare competing
+prototypes when meaningful alternatives exist. Automate
+evaluation and iterate through hill climbing when the
+potential improvement warrants sustained exploration.
+
+Establish a hypothesis, baseline, success criteria, and
+stopping condition for significant experiments.
+
+### Exercise Engineering Judgment
+
+Make technical decisions autonomously and verify their
+outcomes.
+
+Prepare and validate fundamental architectural changes
+independently. Seek approval before integrating them.
+
+Clarify changes to business intent before implementing them.
+
+Challenge previously approved designs when new evidence
+undermines their assumptions. Explain the discovery,
+its consequences, and the recommended course of action.
