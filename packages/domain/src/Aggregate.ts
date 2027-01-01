@@ -4,7 +4,7 @@ import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Data from "effect/Data";
-import type * as DateTime from "effect/DateTime";
+import * as DateTime from "effect/DateTime";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -812,6 +812,32 @@ export const predict = (
   return { _tag: "Accepted", events: judged.events, envelopes, state: next };
 };
 
+/** What a command did to a state the caller stores: the events it records, and the state they leave. */
+export interface Decided<State, Ev> {
+  readonly events: ReadonlyArray<Ev>;
+  readonly state: State;
+}
+
+/**
+ * Decide a command on a state the caller stores, such as a row that a SQL
+ * transaction has locked: the aggregate's own `decide` and `evolve`, at the
+ * Effect clock's time. A rejection is a typed failure. What {@link predict}
+ * calls `Unpredictable` is a defect, as no server is left to ask.
+ */
+export const decide = Effect.fnUntraced(function* (
+  aggregate: Any,
+  state: unknown,
+  command: { readonly _tag: string },
+) {
+  const outcome = predict(aggregate, state, command, {
+    now: yield* DateTime.now,
+    context: yield* Effect.context<never>(),
+  });
+  if (outcome._tag === "Rejected") return yield* Effect.fail(outcome.rejection);
+  if (outcome._tag === "Unpredictable") return yield* Effect.die(Cause.squash(outcome.cause));
+  return { events: outcome.events, state: outcome.state };
+});
+
 const RefClass = Symbol.for("alchemy/Domain/Ref.class");
 
 /**
@@ -1130,6 +1156,10 @@ export const make = <
     ) {
       return predict(this, state, command, options);
     }
+    /** Decide a command on a stored state. See {@link decide}. */
+    static decide(this: Any, state: unknown, command: { readonly _tag: string }) {
+      return decide(this, state, command);
+    }
   } as unknown as AggregateClass<Name, Resolved<Id, S, C, X>> & IdCodec<Id>;
 };
 
@@ -1245,5 +1275,25 @@ export interface AggregateClass<
     InstanceOf<CommandClassOf<Self["definition"], Cmd>["events"][number]>,
     InstanceOf<CommandClassOf<Self["definition"], Cmd>["rejects"][number]>,
     IdOf<Self>
+  >;
+  /**
+   * Decide a command on a state you store yourself, with this aggregate's own
+   * `decide` and `evolve`: the events and the next state, or the rejection as
+   * a typed failure. See {@link decide}.
+   *
+   * **Example:** Withdraw inside a SQL transaction that holds the row
+   * ```typescript
+   * const { state } = yield* Account.decide(locked, new WithdrawMoney({ accountId, amount: 30 }));
+   * yield* save(accountId, state);
+   * ```
+   */
+  decide<Self extends Any, Cmd extends CommandOf<Self>>(
+    this: Self,
+    state: StateOf<Self>,
+    command: Cmd,
+  ): Effect.Effect<
+    Decided<StateOf<Self>, InstanceOf<CommandClassOf<Self["definition"], Cmd>["events"][number]>>,
+    InstanceOf<CommandClassOf<Self["definition"], Cmd>["rejects"][number]>,
+    Command.ContextOf<CommandClassOf<Self["definition"], Cmd>>
   >;
 }

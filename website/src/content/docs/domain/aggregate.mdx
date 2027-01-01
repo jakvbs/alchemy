@@ -334,6 +334,22 @@ yield* accounts
 
 The same client reads an instance's current state, as of its latest commit, with `accounts.get(id)`, schedules a command for later with `accounts.schedule(id, command, { after })`, which returns the command id and when it's due, and cancels a pending one with `accounts.unschedule(id, commandId)`. Scheduling again under the same command id replaces the earlier command, even one that already ran. `unschedule` fails with `AlreadyExecuted`, `AlreadyCancelled` or `NotScheduled` when there's nothing pending to cancel. See [Deadlines](/domain/deadlines).
 
+## Decide on a state you store
+
+Sometimes the state has to live where the rest of an application keeps its data, such as a row that other queries join. The aggregate can still own the rules. `Account.decide` runs the aggregate's `decide` and `evolve` on a state you give it, at the time of the Effect clock. It gives the events and the next state, and fails with the rejection.
+
+```typescript title="src/withdraw.ts"
+const withdraw = Effect.fn(function* (tx: Transaction, command: WithdrawMoney) {
+  const account = yield* lockAccount(tx, command.accountId);
+  const { state } = yield* Account.decide(account, command);
+  yield* saveAccount(tx, command.accountId, state);
+});
+```
+
+Lock the state before you decide, and save the next one in the same transaction. Two commands for one account are then still decided one after the other. What [verification](/domain/verifying-models) proves about the aggregate holds for the rows too, as they change only through it.
+
+No platform runs here, so nothing records the events or gives them to views, policies and sagas. Host the model when you need those.
+
 ## Import history from another system
 
 When an aggregate takes over records that another system kept, its history already happened: there is nothing left to decide. `import` appends those events to an instance without running `decide`. `evolve` folds them into the state, and views and projections apply them like any other events. Policies and sagas never react to them, so moving a history in doesn't send its emails or start its processes again.
