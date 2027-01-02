@@ -1,4 +1,5 @@
 import * as Smt from "@alchemy.run/symbolic/Smt";
+import * as Solve from "@alchemy.run/symbolic/Solve";
 import * as Source from "@alchemy.run/symbolic/Source";
 import * as Symbolic from "@alchemy.run/symbolic/Symbolic";
 /**
@@ -424,6 +425,7 @@ const reportAggregate = Effect.fn(
     const { loader, definition } = yield* Paths.load(aggregate, options.source, options);
     const solver = yield* Smt.solver;
     const interpreter = yield* Engine.interpreter(loader);
+    interpreter.current.feasible = Solve.feasible(solver);
     const depth = options.depth ?? 3;
     const found = yield* Search.search(solver, interpreter, aggregate, definition, {
       depth,

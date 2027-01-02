@@ -8,6 +8,7 @@ import { Book } from "./fixtures/Book.aggregate.ts";
 import { Chores, ChoresApi, GiveUpLive, ReminderLive } from "./fixtures/Chore.model.ts";
 import { Counter } from "./fixtures/Counter.aggregate.ts";
 import { Covered, Escrow } from "./fixtures/Escrow.aggregate.ts";
+import { Ladder } from "./fixtures/Ladder.aggregate.ts";
 import {
   Order,
   Review,
@@ -228,6 +229,16 @@ it.effect(
         ["NeverOverdrawn", "proved"],
         ["ReservedIsCovered", "proved"],
       ]);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  60_000,
+);
+
+it.effect(
+  "a path that no input takes does not count against a proof",
+  () =>
+    Effect.gen(function* () {
+      const report = yield* Verify.aggregate(Ladder, { depth: 1 });
+      expect(report.rules).toMatchObject([{ name: "HasThirteenRungs", standing: "proved" }]);
     }).pipe(Effect.provide(NodeServices.layer)),
   60_000,
 );
