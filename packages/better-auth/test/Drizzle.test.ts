@@ -81,6 +81,26 @@ describe("BetterAuth (drizzle)", { tags: ["unit", "local"] }, () => {
     }).pipe(Effect.provide(RuntimeContext.phantom)),
   );
 
+  it.live("runs the writes of one operation in one transaction on request", () =>
+    Effect.gen(function* () {
+      const { drizzle } = yield* Effect.promise(() => import("drizzle-orm/node-postgres"));
+      const { Pool } = yield* Effect.promise(() => import("pg"));
+      const db = drizzle({ client: new Pool() });
+
+      const transactionOf = (config: { readonly transaction?: boolean }) =>
+        Effect.gen(function* () {
+          const { runtime } = yield* Database;
+          const makeAdapter = yield* Effect.scoped(runtime);
+          if (typeof makeAdapter !== "function") return yield* Effect.die("expected an adapter");
+          const adapter = makeAdapter({});
+          return adapter.options?.adapterConfig.transaction;
+        }).pipe(Effect.provide(Drizzle(db, { provider: "pg", ...config })));
+
+      expect(typeof (yield* transactionOf({ transaction: true }))).toBe("function");
+      expect(yield* transactionOf({})).toBe(false);
+    }).pipe(Effect.provide(RuntimeContext.phantom)),
+  );
+
   it.live("wraps an existing drizzle db via the official adapter", () =>
     Effect.gen(function* () {
       const { drizzle } = yield* Effect.promise(() => import("drizzle-orm/bun-sqlite"));

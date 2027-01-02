@@ -25,6 +25,14 @@ export interface DrizzleLayerConfig {
   readonly usePlural?: boolean;
   /** @default false (snake_case column names) */
   readonly camelCase?: boolean;
+  /**
+   * Run the writes of one operation in one transaction, such as a new user and
+   * its account. Without it a crash between the two writes leaves a user who
+   * cannot sign in. The driver must support interactive transactions.
+   *
+   * @default false
+   */
+  readonly transaction?: boolean;
 }
 
 /**
@@ -84,6 +92,7 @@ export const Drizzle = (
         ...(config.schema !== undefined ? { schema: config.schema } : {}),
         ...(config.usePlural !== undefined ? { usePlural: config.usePlural } : {}),
         ...(config.camelCase !== undefined ? { camelCase: config.camelCase } : {}),
+        ...(config.transaction !== undefined ? { transaction: config.transaction } : {}),
       }) as DatabaseInput;
     }),
   }));
