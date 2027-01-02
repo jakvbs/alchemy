@@ -130,8 +130,8 @@
     "access": "public"
   },
   "scripts": {
-    "bench": "node --experimental-transform-types --disable-warning=ExperimentalWarning bench/run.ts",
-    "bench:corpus": "node --experimental-transform-types --disable-warning=ExperimentalWarning bench/corpus/run.ts",
+    "bench": "node bench/run.ts",
+    "bench:corpus": "node bench/corpus/run.ts",
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
     "compat": "node scripts/compat.ts",

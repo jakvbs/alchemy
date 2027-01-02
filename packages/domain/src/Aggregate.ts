@@ -839,7 +839,7 @@ export const decide = Effect.fnUntraced(function* (
     context: yield* Effect.context<never>(),
   });
   if (outcome._tag === "Rejected") return yield* Effect.fail(outcome.rejection);
-  if (outcome._tag === "Unpredictable") return yield* Effect.die(Cause.squash(outcome.cause));
+  if (outcome._tag === "Unpredictable") return yield* outcome.cause.pipe(Cause.squash, Effect.die);
   return { events: outcome.events, state: outcome.state };
 });
 

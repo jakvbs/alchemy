@@ -17,6 +17,8 @@ export class TemporalError extends Schema.TaggedError<TemporalError>()("Temporal
   message: Schema.String,
 }) {}
 
+const isTemporalError = Schema.is(TemporalError);
+
 type Predicate<S> = (state: S) => boolean;
 export interface Property<S> {
   readonly trigger?: Predicate<S>;
@@ -57,7 +59,7 @@ export const predicted =
     Match.value(Aggregate.predict(aggregate, state, command, options)).pipe(
       Match.tag("Accepted", (outcome) => outcome.state as Aggregate.StateOf<A>),
       Match.tag("Rejected", () => state),
-      Match.tag("Unpredictable", ({ cause }) => new TemporalError({ message: String(cause) })),
+      Match.tag("Unpredictable", ({ cause }) => TemporalError.make({ message: String(cause) })),
       Match.exhaustive,
     );
 
@@ -124,7 +126,7 @@ interface Graph<S, I> {
 function explore<S, I>(options: Options<S, I>): Graph<S, I> | TemporalError {
   const max = options.maxStates ?? 256;
   if (!Number.isSafeInteger(max) || max < 1) {
-    return new TemporalError({ message: "maxStates must be a positive integer" });
+    return TemporalError.make({ message: "maxStates must be a positive integer" });
   }
   const states = [options.initial];
   const edges: Edge<I>[] = [];
@@ -133,11 +135,11 @@ function explore<S, I>(options: Options<S, I>): Graph<S, I> | TemporalError {
       for (const input of action.inputs) {
         const after = options.next(states[from], input);
         if (after === undefined) continue;
-        if (after instanceof TemporalError) return after;
+        if (isTemporalError(after)) return after;
         let to = states.findIndex((state) => isDeepStrictEqual(state, after));
         if (to < 0) {
           if (states.length >= max) {
-            return new TemporalError({ message: `Reachable graph exceeds maxStates (${max})` });
+            return TemporalError.make({ message: `Reachable graph exceeds maxStates (${max})` });
           }
           to = states.push(after) - 1;
         }
@@ -186,6 +188,10 @@ function render<S, I>({ states, edges }: Graph<S, I>, { actions, property }: Opt
   return lines.join("\n") + "\n";
 }
 
+const TraceStep = Schema.Struct({
+  state: Schema.Struct({ sid: Schema.NumberFromString, via: Schema.NumberFromString }),
+});
+
 const Result = Schema.fromJsonString(
   Schema.Struct({
     status: Schema.String,
@@ -193,13 +199,7 @@ const Result = Schema.fromJsonString(
     message: Schema.optional(Schema.String),
     distinct: Schema.optional(Schema.Int),
     loopTo: Schema.optional(Schema.Int),
-    trace: Schema.optional(
-      Schema.Array(
-        Schema.Struct({
-          state: Schema.Struct({ sid: Schema.NumberFromString, via: Schema.NumberFromString }),
-        }),
-      ),
-    ),
+    trace: TraceStep.pipe(Schema.Array, Schema.optional),
   }),
 );
 
@@ -208,7 +208,7 @@ function read<S, I>(
   result: typeof Result.Type,
   code: number,
 ): Report<S, I> | TemporalError {
-  const invalid = new TemporalError({
+  const invalid = TemporalError.make({
     message: result.message ?? `Unexpected everystate result: ${result.status} (exit ${code})`,
   });
   if (code === 0 && result.status === "ok" && (result.distinct ?? 0) >= states.length) {
@@ -248,14 +248,14 @@ function read<S, I>(
   };
 }
 
-const failure = (cause: unknown) => new TemporalError({ message: String(cause) });
+const failure = (cause: unknown) => TemporalError.make({ message: String(cause) });
 
 /** Check all reachable states under the supplied inputs and fairness assumptions. */
 export const check = <S, I>(options: Options<S, I>) =>
   Effect.scoped(
     Effect.gen(function* () {
       const graph = yield* Effect.try({ try: () => explore(options), catch: failure });
-      if (graph instanceof TemporalError) return yield* graph;
+      if (isTemporalError(graph)) return yield* graph;
       const source = yield* Effect.try({ try: () => render(graph, options), catch: failure });
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -282,11 +282,11 @@ export const check = <S, I>(options: Options<S, I>) =>
         ],
         { concurrency: "unbounded" },
       );
-      const result = yield* Schema.decodeUnknownEffect(Result)(stdout.trim()).pipe(
+      const result = yield* Schema.decodeEffect(Result)(stdout.trim()).pipe(
         Effect.mapError((cause) => failure(stderr || cause)),
       );
       const report = read(graph, result, code);
-      if (report instanceof TemporalError) return yield* report;
+      if (isTemporalError(report)) return yield* report;
       return report;
     }),
-  ).pipe(Effect.mapError((error) => (error instanceof TemporalError ? error : failure(error))));
+  ).pipe(Effect.mapError((error) => (isTemporalError(error) ? error : failure(error))));

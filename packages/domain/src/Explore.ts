@@ -296,7 +296,8 @@ const dispatch = (
         const child = spawn(
           process.execPath,
           [
-            ...(entry.endsWith(".ts")
+            ...(entry.endsWith(".ts") &&
+            process.allowedNodeEnvironmentFlags.has("--experimental-transform-types")
               ? ["--experimental-transform-types", "--disable-warning=ExperimentalWarning"]
               : []),
             "--max-old-space-size=8192",

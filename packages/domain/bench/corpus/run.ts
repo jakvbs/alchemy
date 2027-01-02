@@ -60,13 +60,7 @@ const judge = (seed: number): Promise<Judged | string> =>
   new Promise((done) => {
     const child = spawn(
       process.execPath,
-      [
-        "--experimental-transform-types",
-        "--disable-warning=ExperimentalWarning",
-        "--max-old-space-size=8192",
-        resolve(here, "judge.ts"),
-        String(seed),
-      ],
+      ["--max-old-space-size=8192", resolve(here, "judge.ts"), String(seed)],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
     let out = "";

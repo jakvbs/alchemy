@@ -163,8 +163,8 @@ The three are the bank's. Two say each transfer ends: the search of one transfer
 ## Against the verifier on `main`
 
 ```sh
-node --experimental-transform-types bench/versus.mts              # against origin/main
-node --experimental-transform-types bench/versus.mts <commit> 1 8 # a commit, and some seeds
+node bench/versus.mts              # against origin/main
+node bench/versus.mts <commit> 1 8 # a commit, and some seeds
 ```
 
 `bench/versus.mts` asks both verifiers the one line a test writes, `Verify.report(Model, { apis })`, of the same files: the 70 files of `test/fixtures`, and the 40 models `corpus/gen.ts` writes from a seed. The other commit's `packages/domain` is written out in a temporary directory, so nothing is checked out. Each file is verified in a process of its own with no answers kept, and what the other commit found is kept in `.cache/versus/` so it is measured once. `bench/versus.json` is the last run: `main` at `72024a20b3`, on an M-series laptop busy with other work.

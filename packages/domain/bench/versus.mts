@@ -151,7 +151,7 @@ const run = (tree: string, file: string, more: object): Promise<Ran> =>
   new Promise((done) => {
     const script = join(models(tree), "one.mts");
     writeFileSync(script, ONE);
-    const node = `"${process.execPath}" --experimental-transform-types --disable-warning=ExperimentalWarning "${script}" "${file}" '${JSON.stringify(more)}'`;
+    const node = `"${process.execPath}" "${script}" "${file}" '${JSON.stringify(more)}'`;
     // The shell's `time` counts the processes a verification starts: the engine, and a solver.
     const child = spawn("bash", ["-c", `time -p ${node}`], { stdio: ["ignore", "pipe", "pipe"] });
     let out = "";

@@ -123,8 +123,6 @@ const one = (each: Case, depth: number, limit: number): Promise<object | string>
     const child = spawn(
       process.execPath,
       [
-        "--experimental-transform-types",
-        "--disable-warning=ExperimentalWarning",
         "--max-old-space-size=8192",
         resolve(here, "one.ts"),
         each.file,
