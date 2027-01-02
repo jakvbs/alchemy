@@ -59,7 +59,9 @@ jobs:
   # `Verify.model` runs, which is built for each platform only when it is.
   scope:
     name: Whether the engine is packed
-    if: github.event.action != 'labeled' || github.event.label.name == 'force-ci'
+    if: >-
+      github.repository == 'alchemy-run/alchemy' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'force-ci')
     runs-on: ubuntu-24.04
     outputs:
       engine: ${{ steps.engine.outputs.packed }}

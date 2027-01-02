@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   sync:
+    if: github.repository == 'alchemy-run/alchemy'
     name: Sync
     runs-on: blacksmith-8vcpu-ubuntu-2404
     env:

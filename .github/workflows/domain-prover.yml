@@ -38,7 +38,7 @@ jobs:
   # the bank example's, run in `engine-coverage-part`.
   prover:
     name: Part ${{ matrix.part }}/4
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'alchemy-run/alchemy' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -82,7 +82,7 @@ jobs:
   # merged and held to the least at the end.
   engine-coverage-build:
     name: Engine coverage build
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'alchemy-run/alchemy' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -118,7 +118,7 @@ jobs:
   engine-coverage-part:
     name: Engine coverage ${{ matrix.part.name }}
     needs: engine-coverage-build
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'alchemy-run/alchemy' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     # The engine that counts what it runs is several times slower than a release build.
     timeout-minutes: 60
     strategy:
@@ -172,7 +172,7 @@ jobs:
   engine-coverage:
     name: Engine coverage
     needs: engine-coverage-part
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'alchemy-run/alchemy' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout repository
@@ -195,7 +195,7 @@ jobs:
   prover-coverage:
     name: Coverage
     needs: prover
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'alchemy-run/alchemy' && 'blacksmith-8vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - name: Checkout repository
